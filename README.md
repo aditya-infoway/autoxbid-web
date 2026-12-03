@@ -1,5 +1,18 @@
 # React + TypeScript + Vite
 
+## AutoBid Android APK
+
+Use Node.js 22 or newer, JDK 21, and Android SDK Platform 36. Set `ANDROID_HOME` to the Android SDK location or open `android/` in Android Studio to configure it.
+
+```powershell
+npm ci
+npm run android:sync
+Set-Location android
+./gradlew.bat assembleDebug
+```
+
+The installable debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

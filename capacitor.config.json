@@ -1,0 +1,12 @@
+{
+  "appId": "com.autoxbid.app",
+  "appName": "AutoBid",
+  "webDir": "dist",
+  "plugins": {
+    "SystemBars": {
+      "style": "LIGHT",
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

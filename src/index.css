@@ -39,6 +39,14 @@
     @apply bg-white font-sans text-slate-900 antialiased;
   }
 
+  html:has(.app-shell) {
+    scroll-padding-top: calc(3.625rem + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: var(--app-nav-space);
+    --app-nav-height: 4.25rem;
+    --app-nav-gap: 0.75rem;
+    --app-nav-space: calc(var(--app-nav-height) + 2 * var(--app-nav-gap) + 2px + env(safe-area-inset-bottom, 0px));
+  }
+
   button:enabled {
     cursor: pointer;
   }
@@ -50,6 +58,32 @@
 }
 
 @layer components {
+  .app-shell {
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    padding-bottom: var(--app-nav-space);
+  }
+
+  .app-header,
+  .mobile-drawer {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .mobile-drawer {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .app-bottom-nav {
+    right: calc(0.875rem + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--app-nav-gap) + env(safe-area-inset-bottom, 0px));
+    left: calc(0.875rem + env(safe-area-inset-left, 0px));
+    max-width: 28rem;
+    margin-inline: auto;
+  }
+
+  .mobile-drawer {
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
   .brand-logo {
     position: relative;
     display: inline-block;
