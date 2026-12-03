@@ -4,10 +4,11 @@ import { useSearchParams } from "react-router-dom";
 import SearchableFilter from "./SearchableFilter";
 
 const heroImages = [
-  "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?q=80&w=2070&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=2070&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?q=80&w=2070&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1583121274602-3e2820c69888?q=80&w=2070&auto=format&fit=crop",
+  { file: "live-auction", label: "Live auction" },
+  { file: "bid-activity", label: "Bid activity" },
+  { file: "collector-auction", label: "Collector auction" },
+  { file: "timed-auction", label: "Timed auction" },
+  { file: "winning-bid", label: "Winning bid" },
 ];
 
 const fields = [
@@ -20,7 +21,7 @@ const fields = [
 function AuctionSearch({ filters, onSearch }: { filters: URLSearchParams; onSearch: (filters: URLSearchParams) => void }) {
   return (
     <form
-      className="mt-7 max-w-xl rounded-2xl bg-white p-4 text-slate-950 shadow-2xl shadow-black/30 sm:p-6"
+      className="w-full max-w-xl rounded-2xl bg-white p-4 text-slate-950 shadow-xl shadow-black/20 sm:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         const next = new URLSearchParams();
@@ -32,7 +33,7 @@ function AuctionSearch({ filters, onSearch }: { filters: URLSearchParams; onSear
       }}
     >
       <h2 className="text-lg font-extrabold tracking-tight sm:text-xl">Find your next vehicle</h2>
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mt-4 grid gap-3 min-[360px]:grid-cols-2">
         {fields.map(({ name, label, placeholder, options }) => (
           <SearchableFilter key={name} name={name} label={label} placeholder={placeholder} options={options} defaultValue={filters.get(name) ?? ""} />
         ))}
@@ -56,37 +57,48 @@ export default function Hero() {
   }, [paused]);
 
   return (
-    <section id="home" className="relative isolate overflow-hidden bg-brand-950 text-white">
-      <div aria-hidden="true" className="absolute inset-0">
-        {heroImages.map((image, index) => (
-          <img key={image} src={image} alt="" fetchPriority={index === 0 ? "high" : "low"} className={`absolute inset-0 h-full w-full object-cover object-[58%_center] motion-safe:transition-opacity motion-safe:duration-700 ${active === index ? "opacity-100" : "opacity-0"}`} />
-        ))}
-        <div className="absolute inset-0 bg-linear-to-r from-brand-950 via-brand-950/85 to-brand-950/15" />
-        <div className="absolute inset-0 bg-linear-to-t from-brand-950/90 to-transparent" />
-      </div>
-      <div className="container-page relative pb-24 pt-12 sm:pt-16 lg:pb-28 lg:pt-20">
-        <div className="max-w-xl">
-          <p className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-blue-100">
-            <span className="h-0.5 w-6 bg-accent-500" /> Online vehicle auctions
+    <section id="home" className="relative isolate overflow-hidden bg-[#060f1e] text-white">
+      <div className="container-page pt-9 sm:pt-12 lg:grid lg:min-h-[clamp(35rem,33.333vw,42rem)] lg:content-center lg:pb-20 lg:pt-14">
+        <div className="mx-auto w-full max-w-xl lg:mx-0 lg:max-w-[min(46%,34rem)]">
+          <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-blue-100 sm:mb-4">
+            <span aria-hidden="true" className="h-0.5 w-6 bg-accent-500" /> Online vehicle auctions
           </p>
-          <h1 className="text-5xl font-extrabold leading-[0.98] tracking-[-0.055em] sm:text-6xl lg:text-7xl">
+          <h1 className="text-[clamp(2.5rem,8vw,4.5rem)] font-extrabold leading-none tracking-[-0.055em] lg:text-[clamp(3.5rem,5.2vw,4.5rem)]">
             Bid. Win. <span className="text-blue-200">Drive.</span>
           </h1>
-          <p className="mt-4 max-w-sm text-base leading-relaxed text-blue-50 sm:text-lg">From weekend classics to your next daily driver, find a vehicle worth bidding on.</p>
+          <p className="mt-3 max-w-sm text-base leading-relaxed text-blue-50 sm:text-lg lg:mt-4">Explore live auctions and upcoming lots to find your next vehicle.</p>
+        </div>
+        <div aria-hidden="true" className="pointer-events-none relative -mx-4 mt-2 aspect-[2/1] sm:mx-auto sm:w-full sm:max-w-xl lg:absolute lg:top-1/2 lg:right-0 lg:left-[8%] lg:-z-10 lg:mt-0 lg:aspect-[3/1] lg:w-auto lg:max-w-[135rem] lg:-translate-y-1/2">
+          {heroImages.map(({ file }, index) => (
+            <picture key={file}>
+              <source media="(min-width: 64rem)" srcSet={`${import.meta.env.BASE_URL}banners/${file}.webp`} />
+              <img
+                src={`${import.meta.env.BASE_URL}banners/${file}-mobile.webp`}
+                alt=""
+                fetchPriority={index === 0 ? "high" : "low"}
+                className={`absolute inset-0 size-full object-cover motion-safe:transition-opacity motion-safe:duration-700 ${active === index ? "opacity-100" : "opacity-0"}`}
+              />
+            </picture>
+          ))}
+          <div className="absolute inset-0 bg-[linear-gradient(to_bottom,#060f1e,transparent_12%_92%,#060f1e)] lg:bg-[linear-gradient(to_bottom,#060f1e,transparent_13%_86%,#060f1e),linear-gradient(to_right,#060f1e_0%,transparent_41%)]" />
+        </div>
+        <div className="relative mx-auto w-full max-w-xl lg:mx-0 lg:mt-7 lg:max-w-[min(46%,34rem)]">
           <AuctionSearch key={filters.toString()} filters={filters} onSearch={(next) => setFilters(next, { preventScrollReset: true })} />
         </div>
-        <div className="absolute bottom-5 left-4 right-4 flex items-center justify-between gap-3 sm:left-6 sm:right-6 lg:left-8 lg:right-8">
-          <a href="#live-auctions" className="inline-flex items-center gap-2 text-xs font-semibold text-white transition hover:text-blue-200 sm:text-sm">
+      </div>
+      <div className="container-page relative pb-4 pt-3 lg:absolute lg:inset-x-0 lg:bottom-0 lg:pt-0">
+        <div className="mx-auto flex max-w-xl flex-wrap items-center justify-between gap-x-2 gap-y-1 lg:max-w-none">
+          <a href="#live-auctions" className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-white transition hover:text-blue-200 sm:gap-2 sm:text-sm">
             Explore auctions <ArrowDownRight aria-hidden="true" className="size-4" />
           </a>
-          <div className="flex items-center gap-1" aria-label="Banner slides">
-            {heroImages.map((image, index) => (
-              <button key={image} type="button" onClick={() => { setActive(index); setPaused(true); }} aria-label={`Show slide ${index + 1}`} aria-pressed={active === index} className="grid h-9 w-6 place-items-center rounded-md sm:w-8">
+          <div className="flex items-center" role="group" aria-label="Banner slides">
+            {heroImages.map(({ file, label }, index) => (
+              <button key={file} type="button" onClick={() => { setActive(index); setPaused(true); }} aria-label={`Show ${label.toLowerCase()} banner`} aria-pressed={active === index} className="grid h-11 w-6 place-items-center rounded-md sm:w-8">
                 <span className={`h-1.5 rounded-full ${active === index ? "w-5 bg-white" : "w-2 bg-white/55"}`} />
               </button>
             ))}
-            <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? "Play slideshow" : "Pause slideshow"} className="ml-1 grid size-9 place-items-center rounded-full border border-white/40 bg-brand-950/50 hover:bg-brand-700">
-              {paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+            <button type="button" onClick={() => setPaused((value) => !value)} aria-label={paused ? "Play slideshow" : "Pause slideshow"} className="ml-1 grid size-10 place-items-center rounded-full border border-white/40 bg-brand-950/70 hover:bg-brand-700">
+              {paused ? <Play aria-hidden="true" className="size-3.5" /> : <Pause aria-hidden="true" className="size-3.5" />}
             </button>
           </div>
         </div>

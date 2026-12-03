@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { ArrowRight, CalendarDays, CarFront, CircleHelp, Gavel, House, Landmark, LogIn, Mail, Menu, Phone, UserPlus, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { CalendarDays, CarFront, ChevronRight, CircleHelp, Gavel, House, Landmark, LogIn, Mail, Menu, Phone, UserPlus, X } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 import { supportEmail, supportPhone } from "@/lib/siteContact";
 import logo from "../../assets/logo.png";
 
@@ -20,21 +20,24 @@ const accountLinks = [
   { to: "/register", label: "Register", icon: UserPlus, style: "bg-brand-600 text-white hover:bg-brand-700" },
 ];
 
-export default function Navbar() {
+export default function Header({ appMode }: { appMode: boolean }) {
   const [open, setOpen] = useState(false);
+  const { pathname, search, hash } = useLocation();
+  const currentPath = `${pathname}${search}${hash}`;
 
   useEffect(() => {
+    if (appMode) return;
     const desktop = window.matchMedia("(min-width: 64rem)");
     const closeOnDesktop = (event: MediaQueryListEvent) => {
       if (event.matches) setOpen(false);
     };
     desktop.addEventListener("change", closeOnDesktop);
     return () => desktop.removeEventListener("change", closeOnDesktop);
-  }, []);
+  }, [appMode]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="bg-brand-950 text-blue-100">
+    <header className={`sticky top-0 z-40 border-b border-slate-200 ${appMode ? "app-header bg-white" : "bg-white/95 backdrop-blur"}`}>
+      {!appMode && <div className="bg-brand-950 text-blue-100">
         <div className="container-page grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 text-[11px] font-medium lg:grid-cols-[1fr_auto_1fr] lg:gap-4 lg:text-xs">
           <div className="flex min-w-0 items-center gap-3">
             <span className="inline-flex items-center gap-1 whitespace-nowrap sm:gap-1.5"><Phone aria-hidden="true" className="size-3.5 text-brand-300" />{supportPhone}</span>
@@ -47,46 +50,51 @@ export default function Navbar() {
             <Link to="/contact-us" className="hover:text-white hover:underline">Contact Us</Link>
           </nav>
         </div>
-      </div>
-      <div className="container-page flex h-16 items-center justify-between gap-2 lg:h-[4.5rem] lg:gap-3">
+      </div>}
+      <div className={`container-page flex items-center justify-between gap-2 ${appMode ? "h-14" : "h-16 lg:h-[4.5rem] lg:gap-3"}`}>
         <Link to="/#home" className="brand-logo shrink-0" aria-label="AutoBid home"><img src={logo} alt="AutoBid" /></Link>
-        <nav aria-label="Main navigation" className="hidden items-center gap-3 lg:flex xl:gap-4">
+        {!appMode && <nav aria-label="Main navigation" className="hidden items-center gap-3 lg:flex xl:gap-4">
           {links.map(({ to, label }) => (
             <Link to={to} key={label} className="rounded-sm text-xs font-semibold text-slate-700 transition hover:text-brand-600 xl:text-sm">{label}</Link>
           ))}
-        </nav>
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-0">
+        </nav>}
+        {!appMode && <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-0">
           {accountLinks.map(({ to, label, icon: Icon, style }) => (
             <Link key={to} to={to} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-[11px] font-bold transition sm:px-3 sm:text-xs ${style}`}>
               <Icon aria-hidden="true" className="hidden size-4 xl:block" />{label}
             </Link>
           ))}
-        </div>
-        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={open} className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 transition hover:bg-brand-100 lg:hidden">
+        </div>}
+        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={open} className={`grid size-11 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-brand-950 transition hover:bg-brand-50 ${appMode ? "" : "lg:hidden"}`}>
           <Menu aria-hidden="true" className="size-5" />
         </button>
       </div>
-      <Dialog open={open} onClose={setOpen} className="relative z-50">
-        <DialogBackdrop transition className="fixed inset-0 bg-brand-950/70 backdrop-blur-sm motion-safe:transition-opacity motion-safe:duration-200 data-closed:opacity-0" />
-        <div className="fixed inset-0 flex justify-end">
-          <DialogPanel transition className="flex h-full w-full max-w-[23rem] flex-col overflow-y-auto border-l border-blue-900 bg-brand-950 p-5 text-white shadow-2xl motion-safe:transition-transform motion-safe:duration-200 data-closed:translate-x-full">
-            <div className="flex items-center justify-between gap-3 border-b border-white/15 pb-5">
-              <Link to="/#home" onClick={() => setOpen(false)} className="brand-logo rounded-lg bg-white" aria-label="AutoBid home"><img src={logo} alt="AutoBid" /></Link>
-              <button type="button" data-autofocus onClick={() => setOpen(false)} aria-label="Close menu" className="grid size-11 place-items-center rounded-lg bg-white/10 transition hover:bg-white/20">
+      <Dialog open={open} onClose={setOpen} className="fixed inset-0 z-50">
+        <DialogBackdrop transition className="absolute inset-0 bg-brand-950/45 motion-safe:transition-opacity motion-safe:duration-200 data-closed:opacity-0" />
+        <div className="absolute inset-0 flex justify-end">
+          <DialogPanel transition className="mobile-drawer flex h-full w-[calc(100%-1.5rem)] max-w-sm flex-col border-l border-slate-200 bg-white text-brand-950 shadow-2xl motion-safe:transition-transform motion-safe:duration-200 data-closed:translate-x-full">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
+              <Link to="/#home" onClick={() => setOpen(false)} className="brand-logo" aria-label="AutoBid home"><img src={logo} alt="AutoBid" /></Link>
+              <button type="button" data-autofocus onClick={() => setOpen(false)} aria-label="Close menu" className="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-700 transition hover:bg-brand-50 hover:text-brand-700">
                 <X aria-hidden="true" className="size-5" />
               </button>
             </div>
-            <DialogTitle className="mb-3 mt-6 text-xs font-bold uppercase tracking-[0.18em] text-blue-200">Explore AutoBid</DialogTitle>
-            <nav aria-label="Mobile navigation" className="grid gap-2">
-              {links.map(({ to, label, icon: Icon }) => (
-                <Link key={label} to={to} onClick={() => setOpen(false)} className="group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-sm font-semibold transition hover:border-blue-400/50 hover:bg-white/10">
-                  <span className="grid size-9 place-items-center rounded-lg bg-blue-500/20 text-blue-100"><Icon aria-hidden="true" className="size-4" /></span>
-                  {label}
-                  <ArrowRight aria-hidden="true" className="ml-auto size-4 text-blue-200 transition group-hover:translate-x-0.5" />
-                </Link>
-              ))}
-            </nav>
-            <div className="mt-5 grid grid-cols-2 gap-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+              <DialogTitle className="mb-3 text-base font-extrabold">Explore AutoBid</DialogTitle>
+              <nav aria-label="Mobile navigation" className="grid gap-1">
+                {links.map(({ to, label, icon: Icon }) => {
+                  const current = to === currentPath || (to === "/#home" && pathname === "/" && !hash);
+                  return (
+                    <Link key={label} to={to} onClick={() => setOpen(false)} aria-current={current ? "page" : undefined} className="group flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 aria-[current=page]:bg-brand-50 aria-[current=page]:text-brand-700">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700 group-aria-[current=page]:bg-brand-100"><Icon aria-hidden="true" className="size-[18px]" /></span>
+                      {label}
+                      <ChevronRight aria-hidden="true" className="ml-auto size-4 shrink-0 text-slate-400 group-aria-[current=page]:text-brand-600" />
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+            <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
               {accountLinks.map(({ to, label, icon: Icon, style }) => (
                 <Link key={to} to={to} onClick={() => setOpen(false)} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-bold transition ${style}`}>
                   <Icon aria-hidden="true" className="size-4" />{label}
