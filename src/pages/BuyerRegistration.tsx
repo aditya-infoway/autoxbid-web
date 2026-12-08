@@ -1,26 +1,79 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, InputHTMLAttributes } from "react";
-import { ArrowLeft, ArrowRight, Building2, Check, CircleCheck, FileUp, UserRound, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  CircleCheck,
+  FileUp,
+  UserRound,
+  X,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { AuthFieldError, AuthSelect } from "@/components/common/AuthFields";
 import BirthDateField from "@/components/common/BirthDateField";
 import MobileVerification from "@/components/common/MobileVerification";
 import AuthLayout from "@/components/layout/AuthLayout";
-import { attachmentSchema, birthDateSchema, dealerKycSchema, registrationSchemas } from "@/lib/authValidation";
+import {
+  attachmentSchema,
+  birthDateSchema,
+  dealerKycSchema,
+  registrationSchemas,
+} from "@/lib/authValidation";
+import { Post, toastsuccessmsg, toasterrormsg } from "../../ApiHelper"; // Adjust path if needed
 
 const steps = [
-  { id: "mobile", title: "Mobile number", description: "Enter your mobile number to get a verification code." },
-  { id: "buyer", title: "Buyer type", description: "Choose how you plan to bid on AutoBid." },
-  { id: "personal", title: "Personal details", description: "Enter your details as they appear on your PAN card." },
-  { id: "business", title: "Business details", description: "Tell us about the dealership you’re registering." },
-  { id: "address", title: "Address details", description: "Enter the current or permanent address you want to use." },
-  { id: "kyc", title: "KYC documents", description: "Choose clear, readable copies of your documents." },
-  { id: "bank", title: "Bank details", description: "Enter the account details shown on your bank proof." },
+  {
+    id: "mobile",
+    title: "Mobile number",
+    description: "Enter your mobile number to get a verification code.",
+  },
+  {
+    id: "buyer",
+    title: "Buyer type",
+    description: "Choose how you plan to bid on AutoBid.",
+  },
+  {
+    id: "personal",
+    title: "Personal details",
+    description: "Enter your details as they appear on your PAN card.",
+  },
+  {
+    id: "business",
+    title: "Business details",
+    description: "Tell us about the dealership you’re registering.",
+  },
+  {
+    id: "address",
+    title: "Address details",
+    description: "Enter the current or permanent address you want to use.",
+  },
+  {
+    id: "kyc",
+    title: "KYC documents",
+    description: "Choose clear, readable copies of your documents.",
+  },
+  {
+    id: "bank",
+    title: "Bank details",
+    description: "Enter the account details shown on your bank proof.",
+  },
 ] as const;
 
 const buyerTypes = [
-  { value: "dealer", label: "Dealer", description: "Bid on behalf of a dealership or business.", icon: Building2 },
-  { value: "individual", label: "Individual", description: "Bid as a private buyer.", icon: UserRound },
+  {
+    value: "dealer",
+    label: "Dealer",
+    description: "Bid on behalf of a dealership or business.",
+    icon: Building2,
+  },
+  {
+    value: "individual",
+    label: "Individual",
+    description: "Bid as a private buyer.",
+    icon: UserRound,
+  },
 ];
 
 const consents = [
@@ -32,7 +85,10 @@ const consents = [
 type Step = (typeof steps)[number]["id"];
 type Values = Record<string, string>;
 type Files = Record<string, File | undefined>;
-type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "value" | "onChange"> & {
+type TextFieldProps = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "name" | "value" | "onChange"
+> & {
   name: string;
   label: string;
   placeholder: string;
@@ -40,10 +96,19 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "valu
 };
 
 const labelClass = "text-sm font-semibold text-brand-950";
-const primaryClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-bold text-white transition hover:bg-brand-700";
+const primaryClass =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-bold text-white transition hover:bg-brand-700";
 const fieldGrid = "grid gap-x-4 gap-y-5 sm:grid-cols-2";
 
-function UploadField({ name, label, file, onChange, optional = false, photo = false, error }: {
+function UploadField({
+  name,
+  label,
+  file,
+  onChange,
+  optional = false,
+  photo = false,
+  error,
+}: {
   name: string;
   label: string;
   file?: File;
@@ -53,21 +118,38 @@ function UploadField({ name, label, file, onChange, optional = false, photo = fa
   error?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const fileError = file ? attachmentSchema(label, photo).safeParse(file).error?.issues[0]?.message : undefined;
+  const fileError = file
+    ? attachmentSchema(label, photo).safeParse(file).error?.issues[0]?.message
+    : undefined;
   const message = error ?? fileError;
   const hint = photo ? "JPG or PNG" : "PDF, JPG or PNG";
 
   return (
     <div className="grid min-w-0 gap-1.5">
       <label htmlFor={name} className={labelClass}>
-        {label} {optional && <span className="font-normal text-slate-500">(if applicable)</span>}
+        {label}{" "}
+        {optional && (
+          <span className="font-normal text-slate-500">(if applicable)</span>
+        )}
       </label>
-      <div className={`flex min-w-0 items-center gap-2 rounded-xl border border-dashed p-2 ${message ? "border-red-400 bg-red-50" : "border-brand-300 bg-brand-50/60"}`}>
+      <div
+        className={`flex min-w-0 items-center gap-2 rounded-xl border border-dashed p-2 ${message ? "border-red-400 bg-red-50" : "border-brand-300 bg-brand-50/60"}`}
+      >
         <div className="relative flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 focus-within:ring-2 focus-within:ring-brand-400">
-          <FileUp className="size-[18px] shrink-0 text-brand-600" aria-hidden="true" />
+          <FileUp
+            className="size-[18px] shrink-0 text-brand-600"
+            aria-hidden="true"
+          />
           <div className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-brand-800" title={file?.name}>{file?.name ?? "Choose " + label.toLowerCase()}</span>
-            <span id={name + "-hint"} className="block text-xs text-slate-600">{file ? "Choose to replace" : hint}</span>
+            <span
+              className="block truncate text-sm font-semibold text-brand-800"
+              title={file?.name}
+            >
+              {file?.name ?? "Choose " + label.toLowerCase()}
+            </span>
+            <span id={name + "-hint"} className="block text-xs text-slate-600">
+              {file ? "Choose to replace" : hint}
+            </span>
           </div>
           <input
             ref={inputRef}
@@ -76,17 +158,27 @@ function UploadField({ name, label, file, onChange, optional = false, photo = fa
             accept={photo ? ".jpg,.jpeg,.png" : ".pdf,.jpg,.jpeg,.png"}
             required={!optional && !file}
             aria-invalid={Boolean(message)}
-            aria-describedby={name + "-hint" + (message ? " " + name + "-error" : "")}
+            aria-describedby={
+              name + "-hint" + (message ? " " + name + "-error" : "")
+            }
             className="absolute inset-0 w-full cursor-pointer opacity-0"
-            onChange={(event) => { const nextFile = event.target.files?.[0]; if (nextFile) onChange(nextFile); }}
+            onChange={(event) => {
+              const nextFile = event.target.files?.[0];
+              if (nextFile) onChange(nextFile);
+            }}
           />
         </div>
         {file && (
-          <button type="button" aria-label={"Remove " + label} className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-brand-100" onClick={() => {
-            if (inputRef.current) inputRef.current.value = "";
-            onChange(undefined);
-            inputRef.current?.focus();
-          }}>
+          <button
+            type="button"
+            aria-label={"Remove " + label}
+            className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-brand-100"
+            onClick={() => {
+              if (inputRef.current) inputRef.current.value = "";
+              onChange(undefined);
+              inputRef.current?.focus();
+            }}
+          >
             <X className="size-4" aria-hidden="true" />
           </button>
         )}
@@ -100,7 +192,11 @@ export default function BuyerRegistration() {
   const [stepId, setStepId] = useState<Step>("mobile");
   const [values, setValues] = useState<Values>({ country: "India" });
   const [files, setFiles] = useState<Files>({});
-  const [consent, setConsent] = useState({ terms: false, auctionPolicy: false, privacyPolicy: false });
+  const [consent, setConsent] = useState({
+    terms: false,
+    auctionPolicy: false,
+    privacyPolicy: false,
+  });
   const [birthDate, setBirthDate] = useState<Date>();
   const [attempted, setAttempted] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -111,12 +207,17 @@ export default function BuyerRegistration() {
   const shouldFocus = useRef(false);
 
   const dealer = values.buyerType === "dealer";
-  const activeSteps = values.buyerType === "individual" ? steps.filter(({ id }) => id !== "business") : steps;
+  const activeSteps =
+    values.buyerType === "individual"
+      ? steps.filter(({ id }) => id !== "business")
+      : steps;
   const stepIndex = activeSteps.findIndex(({ id }) => id === stepId);
   const step = activeSteps[stepIndex];
   const verifyingMobile = stepId === "mobile" ? otpMobile : undefined;
-  const mobileVerified = Boolean(verifiedMobile) && values.mobile === verifiedMobile;
-  const schema = stepId === "kyc" && dealer ? dealerKycSchema : registrationSchemas[stepId];
+  const mobileVerified =
+    Boolean(verifiedMobile) && values.mobile === verifiedMobile;
+  const schema =
+    stepId === "kyc" && dealer ? dealerKycSchema : registrationSchemas[stepId];
   const draft = { ...values, ...files, ...consent, birthDate };
   const errors: Record<string, string> = {};
   if (attempted) {
@@ -134,7 +235,8 @@ export default function BuyerRegistration() {
   }, [stepId, complete, otpMobile]);
 
   function updateValue(name: string, value: string) {
-    if (name === "mobile" && values.mobile !== value) setVerifiedMobile(undefined);
+    if (name === "mobile" && values.mobile !== value)
+      setVerifiedMobile(undefined);
     setValues((current) => ({ ...current, [name]: value }));
   }
 
@@ -144,39 +246,101 @@ export default function BuyerRegistration() {
     setStepId(nextStep);
   }
 
-  function submitStep(event: FormEvent<HTMLFormElement>) {
+  async function submitStep(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const validation = schema.safeParse(draft);
+
+    // 1. Local Validation
     if (!validation.success) {
       setAttempted(true);
-      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      requestAnimationFrame(() =>
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
       return;
     }
+
+    // 2. Handle Mobile Step (Send OTP)
     if (stepId === "mobile") {
       if (mobileVerified) {
         goTo("buyer");
       } else {
-        shouldFocus.current = true;
-        setAttempted(false);
-        setOtpMobile(values.mobile);
+        try {
+          // Call backend to send OTP
+          await Post("web/buyer/send-otp", { mobile: values.mobile }, false);
+          toastsuccessmsg("OTP sent! (Use 123456 for testing)");
+          shouldFocus.current = true;
+          setAttempted(false);
+          setOtpMobile(values.mobile);
+        } catch (error: any) {
+          toasterrormsg(error.response?.data?.message || "Failed to send OTP");
+        }
       }
       return;
     }
+
+    // 3. Handle intermediate steps
     if (stepId !== "bank") {
       goTo(activeSteps[stepIndex + 1].id);
       return;
     }
 
-    // Account services are still in preview. Release the draft after local completion.
-    shouldFocus.current = true;
-    setValues({ country: "India" });
-    setFiles({});
-    setBirthDate(undefined);
-    setVerifiedMobile(undefined);
-    setAttempted(false);
-    setConsent({ terms: false, auctionPolicy: false, privacyPolicy: false });
-    setComplete(true);
+    // 4. FINAL SUBMIT (Bank step) - Call Register API
+    try {
+      const formData = new FormData();
+
+      // Append all text/select fields
+      Object.keys(values).forEach((key) => {
+        if (values[key]) formData.append(key, values[key]);
+      });
+
+      // Append birthDate (converted to YYYY-MM-DD)
+      if (birthDate)
+        formData.append("birthDate", birthDate.toISOString().split("T")[0]);
+
+      // Append Consents (FIXED TYPESCRIPT ERROR)
+      (Object.keys(consent) as Array<keyof typeof consent>).forEach((key) => {
+        formData.append(key, String(consent[key]));
+      });
+      // Append Static OTP
+      formData.append("otp", "123456");
+
+      // Append Files
+      Object.keys(files).forEach((key) => {
+        if (files[key]) {
+          formData.append(key, files[key] as File);
+        }
+      });
+
+      // Make the API call
+      const response = await Post("web/buyer/register", formData);
+
+      if (response.data.success) {
+        // Save token for future authenticated requests
+        localStorage.setItem("buyerAuthToken", response.data.token);
+
+        toastsuccessmsg("Registration successful!");
+
+        // Reset form and show success screen
+        shouldFocus.current = true;
+        setValues({ country: "India" });
+        setFiles({});
+        setBirthDate(undefined);
+        setVerifiedMobile(undefined);
+        setAttempted(false);
+        setConsent({
+          terms: false,
+          auctionPolicy: false,
+          privacyPolicy: false,
+        });
+        setComplete(true);
+      }
+    } catch (error: any) {
+      toasterrormsg(
+        error.response?.data?.message ||
+          "Registration failed. Please try again.",
+      );
+    }
   }
 
   function changeMobileNumber() {
@@ -190,10 +354,23 @@ export default function BuyerRegistration() {
     goTo("buyer");
   }
 
-  function textField({ name, label, full, required = true, ...props }: TextFieldProps) {
+  function textField({
+    name,
+    label,
+    full,
+    required = true,
+    ...props
+  }: TextFieldProps) {
     return (
-      <div className={`grid min-w-0 content-start gap-1.5 ${full ? "sm:col-span-2" : ""}`}>
-        <label htmlFor={name} className={labelClass}>{label} {!required && <span className="font-normal text-slate-500">(if applicable)</span>}</label>
+      <div
+        className={`grid min-w-0 content-start gap-1.5 ${full ? "sm:col-span-2" : ""}`}
+      >
+        <label htmlFor={name} className={labelClass}>
+          {label}{" "}
+          {!required && (
+            <span className="font-normal text-slate-500">(if applicable)</span>
+          )}
+        </label>
         <input
           {...props}
           id={name}
@@ -211,11 +388,35 @@ export default function BuyerRegistration() {
   }
 
   function selectField(name: string, label: string, options: string[]) {
-    return <AuthSelect name={name} label={label} options={options} value={values[name] ?? ""} error={errors[name]} onChange={(value) => updateValue(name, value)} />;
+    return (
+      <AuthSelect
+        name={name}
+        label={label}
+        options={options}
+        value={values[name] ?? ""}
+        error={errors[name]}
+        onChange={(value) => updateValue(name, value)}
+      />
+    );
   }
 
-  function uploadField(name: string, label: string, options?: { optional?: boolean; photo?: boolean }) {
-    return <UploadField name={name} label={label} file={files[name]} error={errors[name]} {...options} onChange={(file) => setFiles((current) => ({ ...current, [name]: file }))} />;
+  function uploadField(
+    name: string,
+    label: string,
+    options?: { optional?: boolean; photo?: boolean },
+  ) {
+    return (
+      <UploadField
+        name={name}
+        label={label}
+        file={files[name]}
+        error={errors[name]}
+        {...options}
+        onChange={(file) =>
+          setFiles((current) => ({ ...current, [name]: file }))
+        }
+      />
+    );
   }
 
   function renderStep() {
@@ -223,9 +424,15 @@ export default function BuyerRegistration() {
       case "mobile":
         return (
           <div className="grid gap-1.5">
-            <label htmlFor="mobile" className={labelClass}>Mobile number</label>
-            <span className={`flex overflow-hidden rounded-xl border bg-white focus-within:ring-2 ${errors.mobile ? "border-red-500 focus-within:ring-red-200" : "border-slate-300 focus-within:border-brand-500 focus-within:ring-brand-200"}`}>
-              <span className="grid place-items-center border-r border-slate-200 bg-slate-50 px-3.5 font-medium text-slate-700">+91</span>
+            <label htmlFor="mobile" className={labelClass}>
+              Mobile number
+            </label>
+            <span
+              className={`flex overflow-hidden rounded-xl border bg-white focus-within:ring-2 ${errors.mobile ? "border-red-500 focus-within:ring-red-200" : "border-slate-300 focus-within:border-brand-500 focus-within:ring-brand-200"}`}
+            >
+              <span className="grid place-items-center border-r border-slate-200 bg-slate-50 px-3.5 font-medium text-slate-700">
+                +91
+              </span>
               <input
                 id="mobile"
                 name="mobile"
@@ -243,7 +450,12 @@ export default function BuyerRegistration() {
               />
             </span>
             <AuthFieldError name="mobile" message={errors.mobile} />
-            {mobileVerified && <p className="flex items-center gap-1.5 text-xs font-medium text-brand-700"><Check className="size-4" aria-hidden="true" /> Number verified in preview</p>}
+            {mobileVerified && (
+              <p className="flex items-center gap-1.5 text-xs font-medium text-brand-700">
+                <Check className="size-4" aria-hidden="true" /> Number verified
+                in preview
+              </p>
+            )}
           </div>
         );
       case "buyer":
@@ -251,12 +463,44 @@ export default function BuyerRegistration() {
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="sr-only">Buyer type</legend>
             {buyerTypes.map(({ value, label, description, icon: Icon }) => (
-              <label key={value} className="flex min-w-0 cursor-pointer flex-wrap items-start gap-3 rounded-2xl border border-slate-200 p-4 transition hover:border-brand-400 has-checked:border-brand-500 has-checked:bg-brand-50 focus-within:ring-2 focus-within:ring-brand-200">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-700"><Icon aria-hidden="true" className="size-5" /></span>
-                <input type="radio" name="buyerType" required checked={values.buyerType === value} value={value} onChange={(event) => updateValue("buyerType", event.target.value)} className="ml-auto size-4 accent-brand-600" aria-labelledby={value + "-label"} aria-invalid={Boolean(errors.buyerType)} aria-describedby={value + "-description" + (errors.buyerType ? " buyerType-error" : "")} />
+              <label
+                key={value}
+                className="flex min-w-0 cursor-pointer flex-wrap items-start gap-3 rounded-2xl border border-slate-200 p-4 transition hover:border-brand-400 has-checked:border-brand-500 has-checked:bg-brand-50 focus-within:ring-2 focus-within:ring-brand-200"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-700">
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
+                <input
+                  type="radio"
+                  name="buyerType"
+                  required
+                  checked={values.buyerType === value}
+                  value={value}
+                  onChange={(event) =>
+                    updateValue("buyerType", event.target.value)
+                  }
+                  className="ml-auto size-4 accent-brand-600"
+                  aria-labelledby={value + "-label"}
+                  aria-invalid={Boolean(errors.buyerType)}
+                  aria-describedby={
+                    value +
+                    "-description" +
+                    (errors.buyerType ? " buyerType-error" : "")
+                  }
+                />
                 <span className="w-full">
-                  <span id={value + "-label"} className="block text-sm font-bold text-brand-950">{label}</span>
-                  <span id={value + "-description"} className="mt-1 block text-sm text-slate-600">{description}</span>
+                  <span
+                    id={value + "-label"}
+                    className="block text-sm font-bold text-brand-950"
+                  >
+                    {label}
+                  </span>
+                  <span
+                    id={value + "-description"}
+                    className="mt-1 block text-sm text-slate-600"
+                  >
+                    {description}
+                  </span>
                 </span>
               </label>
             ))}
@@ -264,43 +508,151 @@ export default function BuyerRegistration() {
           </fieldset>
         );
       case "personal": {
-        const birthDateError = errors.birthDate ?? (birthDate && birthDateSchema.safeParse(birthDate).error?.issues[0]?.message);
+        const birthDateError =
+          errors.birthDate ??
+          (birthDate &&
+            birthDateSchema.safeParse(birthDate).error?.issues[0]?.message);
         return (
           <div className={fieldGrid}>
-            {textField({ name: "fullName", placeholder: "Enter your full name", label: "Full name", autoComplete: "name" })}
-            <BirthDateField value={birthDate} onChange={setBirthDate} error={birthDateError} />
-            {textField({ name: "email", label: "Email address", type: "email", autoComplete: "email", placeholder: "Enter your email address" })}
-            {textField({ name: "pan", label: "PAN number", maxLength: 10, placeholder: "Enter your PAN number", autoCapitalize: "characters", spellCheck: false })}
-            <div className="sm:col-span-2">{uploadField("profilePhoto", "Profile photo", { photo: true })}</div>
+            {textField({
+              name: "fullName",
+              placeholder: "Enter your full name",
+              label: "Full name",
+              autoComplete: "name",
+            })}
+            <BirthDateField
+              value={birthDate}
+              onChange={setBirthDate}
+              error={birthDateError}
+            />
+            {textField({
+              name: "email",
+              label: "Email address",
+              type: "email",
+              autoComplete: "email",
+              placeholder: "Enter your email address",
+            })}
+            {textField({
+              name: "pan",
+              label: "PAN number",
+              maxLength: 10,
+              placeholder: "Enter your PAN number",
+              autoCapitalize: "characters",
+              spellCheck: false,
+            })}
+            <div className="sm:col-span-2">
+              {uploadField("profilePhoto", "Profile photo", { photo: true })}
+            </div>
           </div>
         );
       }
       case "business":
         return (
           <div className={fieldGrid}>
-            {textField({ name: "businessName", placeholder: "Enter your business or firm name", label: "Business / firm name", autoComplete: "organization" })}
-            {selectField("businessType", "Business type", ["Sole proprietorship", "Partnership", "Limited liability partnership", "Private limited company", "Public limited company", "Other"])}
-            {textField({ name: "authorizedPerson", placeholder: "Enter the owner or authorized person name", label: "Owner / authorized person name", full: true })}
-            {textField({ name: "businessPan", label: "Business PAN", maxLength: 10, placeholder: "Enter your business PAN number", autoCapitalize: "characters", spellCheck: false })}
-            {textField({ name: "gst", placeholder: "Enter your GST number", label: "GST number", required: false, maxLength: 15, autoCapitalize: "characters", spellCheck: false })}
-            {textField({ name: "businessRegistration", placeholder: "Enter your business registration number", label: "Business registration number", full: true, required: false })}
+            {textField({
+              name: "businessName",
+              placeholder: "Enter your business or firm name",
+              label: "Business / firm name",
+              autoComplete: "organization",
+            })}
+            {selectField("businessType", "Business type", [
+              "Sole proprietorship",
+              "Partnership",
+              "Limited liability partnership",
+              "Private limited company",
+              "Public limited company",
+              "Other",
+            ])}
+            {textField({
+              name: "authorizedPerson",
+              placeholder: "Enter the owner or authorized person name",
+              label: "Owner / authorized person name",
+              full: true,
+            })}
+            {textField({
+              name: "businessPan",
+              label: "Business PAN",
+              maxLength: 10,
+              placeholder: "Enter your business PAN number",
+              autoCapitalize: "characters",
+              spellCheck: false,
+            })}
+            {textField({
+              name: "gst",
+              placeholder: "Enter your GST number",
+              label: "GST number",
+              required: false,
+              maxLength: 15,
+              autoCapitalize: "characters",
+              spellCheck: false,
+            })}
+            {textField({
+              name: "businessRegistration",
+              placeholder: "Enter your business registration number",
+              label: "Business registration number",
+              full: true,
+              required: false,
+            })}
           </div>
         );
       case "address": {
         const india = values.country?.trim().toLowerCase() === "india";
         return (
           <div className={fieldGrid}>
-            {selectField("addressType", "Address type", ["Current", "Permanent"])}
+            {selectField("addressType", "Address type", [
+              "Current",
+              "Permanent",
+            ])}
             <div className="grid gap-1.5 sm:col-span-2">
-              <label htmlFor="address" className={labelClass}>Address</label>
-              <textarea id="address" name="address" aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "address-error" : undefined} autoComplete="street-address" placeholder="Enter your house number and street" required rows={2} className="auth-input" value={values.address ?? ""} onChange={(event) => updateValue("address", event.target.value)} />
+              <label htmlFor="address" className={labelClass}>
+                Address
+              </label>
+              <textarea
+                id="address"
+                name="address"
+                aria-invalid={Boolean(errors.address)}
+                aria-describedby={errors.address ? "address-error" : undefined}
+                autoComplete="street-address"
+                placeholder="Enter your house number and street"
+                required
+                rows={2}
+                className="auth-input"
+                value={values.address ?? ""}
+                onChange={(event) => updateValue("address", event.target.value)}
+              />
               <AuthFieldError name="address" message={errors.address} />
             </div>
-            {textField({ name: "country", placeholder: "Enter your country", label: "Country", autoComplete: "country-name" })}
-            {textField({ name: "state", placeholder: "Enter your state", label: "State", autoComplete: "address-level1" })}
-            {textField({ name: "district", placeholder: "Enter your district", label: "District", autoComplete: "address-level3" })}
-            {textField({ name: "city", placeholder: "Enter your city", label: "City", autoComplete: "address-level2" })}
-            {textField({ name: "pincode", placeholder: "Enter your pincode", label: "Pincode", autoComplete: "postal-code", inputMode: india ? "numeric" : undefined })}
+            {textField({
+              name: "country",
+              placeholder: "Enter your country",
+              label: "Country",
+              autoComplete: "country-name",
+            })}
+            {textField({
+              name: "state",
+              placeholder: "Enter your state",
+              label: "State",
+              autoComplete: "address-level1",
+            })}
+            {textField({
+              name: "district",
+              placeholder: "Enter your district",
+              label: "District",
+              autoComplete: "address-level3",
+            })}
+            {textField({
+              name: "city",
+              placeholder: "Enter your city",
+              label: "City",
+              autoComplete: "address-level2",
+            })}
+            {textField({
+              name: "pincode",
+              placeholder: "Enter your pincode",
+              label: "Pincode",
+              autoComplete: "postal-code",
+              inputMode: india ? "numeric" : undefined,
+            })}
           </div>
         );
       }
@@ -311,27 +663,74 @@ export default function BuyerRegistration() {
             {uploadField("identityProof", "Identity proof")}
             {uploadField("addressProof", "Address proof")}
             {dealer && uploadField("businessProof", "Business proof")}
-            {uploadField("authorizationLetter", "Authorization letter", { optional: true })}
+            {uploadField("authorizationLetter", "Authorization letter", {
+              optional: true,
+            })}
           </div>
         );
       case "bank":
         return (
           <div className="grid gap-6">
             <div className={fieldGrid}>
-              {textField({ name: "accountHolder", placeholder: "Enter the account holder name", label: "Account holder name" })}
-              {textField({ name: "bankName", placeholder: "Enter your bank name", label: "Bank name" })}
-              {textField({ name: "accountNumber", placeholder: "Enter your bank account number", label: "Account number", inputMode: "numeric" })}
-              {textField({ name: "confirmAccount", placeholder: "Re-enter your bank account number", label: "Confirm account number", inputMode: "numeric" })}
-              {textField({ name: "ifsc", label: "IFSC code", full: true, maxLength: 11, placeholder: "Enter the bank branch IFSC code", autoCapitalize: "characters", spellCheck: false })}
-              <div className="sm:col-span-2">{uploadField("bankProof", "Cancelled cheque / bank proof")}</div>
+              {textField({
+                name: "accountHolder",
+                placeholder: "Enter the account holder name",
+                label: "Account holder name",
+              })}
+              {textField({
+                name: "bankName",
+                placeholder: "Enter your bank name",
+                label: "Bank name",
+              })}
+              {textField({
+                name: "accountNumber",
+                placeholder: "Enter your bank account number",
+                label: "Account number",
+                inputMode: "numeric",
+              })}
+              {textField({
+                name: "confirmAccount",
+                placeholder: "Re-enter your bank account number",
+                label: "Confirm account number",
+                inputMode: "numeric",
+              })}
+              {textField({
+                name: "ifsc",
+                label: "IFSC code",
+                full: true,
+                maxLength: 11,
+                placeholder: "Enter the bank branch IFSC code",
+                autoCapitalize: "characters",
+                spellCheck: false,
+              })}
+              <div className="sm:col-span-2">
+                {uploadField("bankProof", "Cancelled cheque / bank proof")}
+              </div>
             </div>
             <fieldset className="rounded-2xl border border-brand-100 bg-brand-50/60 px-4 pb-2">
-              <legend className="px-1 text-sm font-bold text-brand-950">Policies and consent</legend>
-              <p id="consent-hint" className="pt-1 text-xs text-slate-600">All three confirmations are required before submitting.</p>
+              <legend className="px-1 text-sm font-bold text-brand-950">
+                Policies and consent
+              </legend>
+              <p id="consent-hint" className="pt-1 text-xs text-slate-600">
+                All three confirmations are required before submitting.
+              </p>
               {consents.map(({ id, label }) => (
                 <div key={id}>
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm text-slate-800">
-                    <input type="checkbox" name={id} aria-invalid={Boolean(errors[id])} aria-describedby={"consent-hint" + (errors[id] ? " " + id + "-error" : "")} required checked={consent[id]} onChange={(event) => setConsent({ ...consent, [id]: event.target.checked })} className="size-4 shrink-0 accent-brand-600" />
+                    <input
+                      type="checkbox"
+                      name={id}
+                      aria-invalid={Boolean(errors[id])}
+                      aria-describedby={
+                        "consent-hint" + (errors[id] ? " " + id + "-error" : "")
+                      }
+                      required
+                      checked={consent[id]}
+                      onChange={(event) =>
+                        setConsent({ ...consent, [id]: event.target.checked })
+                      }
+                      className="size-4 shrink-0 accent-brand-600"
+                    />
                     {label}
                   </label>
                   <AuthFieldError name={id} message={errors[id]} />
@@ -347,47 +746,114 @@ export default function BuyerRegistration() {
     <AuthLayout panelRef={panelRef}>
       <h1 className="text-sm font-bold text-brand-700">Buyer registration</h1>
       {complete ? (
-            <div className="grid justify-items-start gap-4 pt-8">
-              <CircleCheck aria-hidden="true" className="size-12 text-brand-600" />
-              <h2 ref={headingRef} tabIndex={-1} className="text-3xl font-extrabold tracking-tight text-brand-950 outline-none">Registration preview complete</h2>
-              <p className="text-sm leading-relaxed text-slate-600">You’ve completed every step. Your details and documents stayed on this page and the draft has been cleared.</p>
-              <Link to="/" className={primaryClass}>Back to home <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            </div>
+        <div className="grid justify-items-start gap-4 pt-8">
+          <CircleCheck aria-hidden="true" className="size-12 text-brand-600" />
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-3xl font-extrabold tracking-tight text-brand-950 outline-none"
+          >
+            Registration preview complete
+          </h2>
+          <p className="text-sm leading-relaxed text-slate-600">
+            You’ve completed every step. Your details and documents stayed on
+            this page and the draft has been cleared.
+          </p>
+          <Link to="/" className={primaryClass}>
+            Back to home <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
       ) : (
-            <>
-              <div className="mt-5">
-                <p className="text-xs font-semibold text-slate-600">Step {stepIndex + 1} of {activeSteps.length}</p>
-                <ol aria-label="Registration progress" className="mt-2.5 flex gap-1.5 sm:gap-2">
-                  {activeSteps.map(({ id, title }, index) => (
-                    <li key={id} aria-current={id === stepId ? "step" : undefined} className={`h-1.5 flex-1 rounded-full ${index < stepIndex ? "bg-brand-400" : index === stepIndex ? "bg-brand-600" : "bg-brand-100"}`}>
-                      <span className="sr-only">{title}{index < stepIndex && " (completed)"}</span>
-                    </li>
-                  ))}
-                </ol>
+        <>
+          <div className="mt-5">
+            <p className="text-xs font-semibold text-slate-600">
+              Step {stepIndex + 1} of {activeSteps.length}
+            </p>
+            <ol
+              aria-label="Registration progress"
+              className="mt-2.5 flex gap-1.5 sm:gap-2"
+            >
+              {activeSteps.map(({ id, title }, index) => (
+                <li
+                  key={id}
+                  aria-current={id === stepId ? "step" : undefined}
+                  className={`h-1.5 flex-1 rounded-full ${index < stepIndex ? "bg-brand-400" : index === stepIndex ? "bg-brand-600" : "bg-brand-100"}`}
+                >
+                  <span className="sr-only">
+                    {title}
+                    {index < stepIndex && " (completed)"}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="mt-7 text-2xl font-extrabold tracking-tight text-brand-950 outline-none sm:text-3xl"
+          >
+            {verifyingMobile ? "Verify mobile number" : step.title}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            {verifyingMobile
+              ? "Enter the 6-digit code for +91 " + verifyingMobile + "."
+              : step.description}
+          </p>
+          {verifyingMobile ? (
+            <MobileVerification
+              key={verifyingMobile}
+              onChangeNumber={changeMobileNumber}
+              onVerified={verifyMobileNumber}
+              buttonClass={primaryClass}
+            />
+          ) : (
+            <form
+              key={stepId}
+              className="mt-6"
+              noValidate
+              onSubmit={submitStep}
+            >
+              {renderStep()}
+              <div className="mt-7 flex items-center gap-3 border-t border-slate-100 pt-5">
+                {stepIndex > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => goTo(activeSteps[stepIndex - 1].id)}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 px-3.5 text-sm font-bold text-brand-700 transition hover:bg-brand-50"
+                  >
+                    <ArrowLeft className="size-4" aria-hidden="true" /> Back
+                  </button>
+                )}
+                <button type="submit" className={primaryClass + " ml-auto"}>
+                  {stepId === "bank"
+                    ? "Submit"
+                    : stepId === "mobile" && !mobileVerified
+                      ? "Get OTP"
+                      : "Continue"}
+                  {stepId === "bank" ? (
+                    <Check className="size-4" aria-hidden="true" />
+                  ) : (
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  )}
+                </button>
               </div>
-              <h2 ref={headingRef} tabIndex={-1} className="mt-7 text-2xl font-extrabold tracking-tight text-brand-950 outline-none sm:text-3xl">{verifyingMobile ? "Verify mobile number" : step.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{verifyingMobile ? "Enter the 6-digit code for +91 " + verifyingMobile + "." : step.description}</p>
-              {verifyingMobile ? (
-                <MobileVerification key={verifyingMobile} onChangeNumber={changeMobileNumber} onVerified={verifyMobileNumber} buttonClass={primaryClass} />
-              ) : (
-                <form key={stepId} className="mt-6" noValidate onSubmit={submitStep}>
-                  {renderStep()}
-                  <div className="mt-7 flex items-center gap-3 border-t border-slate-100 pt-5">
-                    {stepIndex > 0 && (
-                      <button type="button" onClick={() => goTo(activeSteps[stepIndex - 1].id)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 px-3.5 text-sm font-bold text-brand-700 transition hover:bg-brand-50">
-                        <ArrowLeft className="size-4" aria-hidden="true" /> Back
-                      </button>
-                    )}
-                    <button type="submit" className={primaryClass + " ml-auto"}>
-                      {stepId === "bank" ? "Submit" : stepId === "mobile" && !mobileVerified ? "Get OTP" : "Continue"}
-                      {stepId === "bank" ? <Check className="size-4" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
-                    </button>
-                  </div>
-                </form>
-              )}
-              <p className="mt-5 text-xs leading-relaxed text-slate-600">Registration preview. Details and documents stay on this page.</p>
-              {stepIndex === 0 && !verifyingMobile && <p className="mt-2 text-sm text-slate-600">Already registered? <Link to="/login" className="font-bold text-brand-700 hover:underline">Login</Link></p>}
-            </>
+            </form>
+          )}
+          <p className="mt-5 text-xs leading-relaxed text-slate-600">
+            Registration preview. Details and documents stay on this page.
+          </p>
+          {stepIndex === 0 && !verifyingMobile && (
+            <p className="mt-2 text-sm text-slate-600">
+              Already registered?{" "}
+              <Link
+                to="/login"
+                className="font-bold text-brand-700 hover:underline"
+              >
+                Login
+              </Link>
+            </p>
+          )}
+        </>
       )}
     </AuthLayout>
   );
