@@ -1,6 +1,5 @@
 import { ChevronRight, House } from "lucide-react";
 import { Link, matchPath, useLocation } from "react-router-dom";
-import { auctions } from "@/lib/auctions";
 
 const pageTitles = new Map([
   ["/how-it-works", "How It Works"],
@@ -16,9 +15,8 @@ const pageTitles = new Map([
 export default function Breadcrumb() {
   const { pathname } = useLocation();
   const vehicle = matchPath("/vehicles/:id", pathname);
-  const id = vehicle?.params.id;
   const title = vehicle
-    ? auctions.find((auction) => String(auction.id) === id)?.name ?? "Auction not found"
+    ? "Vehicle details"
     : pageTitles.get(pathname.replace(/\/$/, "").toLowerCase());
 
   if (!title) return null;

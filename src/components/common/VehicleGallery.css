@@ -1,0 +1,39 @@
+.vehicle-photo-zoom {
+  cursor: zoom-in;
+}
+
+.vehicle-photo-zoom__image {
+  transform-origin: var(--photo-zoom-x, 50%) var(--photo-zoom-y, 50%);
+}
+
+.vehicle-photo-zoom[aria-pressed="true"] .vehicle-photo-zoom__image {
+  transform: scale(1.85);
+}
+
+.vehicle-photo-zoom[aria-pressed="true"] {
+  cursor: zoom-out;
+}
+
+.vehicle-photo-zoom__hover-hint {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vehicle-photo-zoom:hover .vehicle-photo-zoom__image {
+    transform: scale(1.85);
+  }
+
+  .vehicle-photo-zoom__hover-hint {
+    display: inline;
+  }
+
+  .vehicle-photo-zoom__touch-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vehicle-photo-zoom__image {
+    transition: transform 180ms ease-out;
+  }
+}

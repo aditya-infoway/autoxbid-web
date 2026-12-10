@@ -20,12 +20,12 @@ export default function AuctionSpotlight() {
           <h2 id="spotlight-title" className="mt-3 text-2xl font-extrabold tracking-tight sm:text-4xl">{auction.name}</h2>
           <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-white/15 py-4">
             <div>
-              <dt className="flex items-center gap-1.5 text-xs text-blue-200"><Gavel aria-hidden="true" className="size-4" /> Current bid</dt>
-              <dd className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{formatRupees(auction.currentBid)}</dd>
+              <dt className="flex items-center gap-1.5 text-xs text-blue-200"><Gavel aria-hidden="true" className="size-4" /> Starting bid</dt>
+              <dd className="mt-1 text-lg font-bold tabular-nums sm:text-xl">{formatRupees(auction.startingBid)}</dd>
             </div>
             <div>
               <dt className="flex items-center gap-1.5 text-xs text-blue-200"><Clock aria-hidden="true" className="size-4" /> Time remaining</dt>
-              <dd className="mt-1"><AuctionCountdown auction={auction} className="font-mono text-lg font-bold tabular-nums sm:text-xl" /></dd>
+              <dd className="mt-1"><AuctionCountdown endsAt={auction.endsAt} className="font-mono text-lg font-bold tabular-nums sm:text-xl" /></dd>
             </div>
           </dl>
           <Link to={`/vehicles/${auction.id}`} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-brand-900 transition hover:bg-brand-100">

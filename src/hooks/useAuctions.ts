@@ -1,36 +1,40 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Get } from "../../ApiHelper";
 import type { Auction } from "@/lib/auctions";
+
+const emptyAuctions: Auction[] = [];
 
 export function useAuctions(
   kind: "live" | "upcoming",
   limit?: number,
   enabled = true,
 ) {
-  const [auctions, setAuctions] = useState<Auction[]>([]);
-  const [loading, setLoading] = useState(enabled);
-  const [error, setError] = useState(false);
+  const request = useMemo(() => ({ kind, limit, enabled }), [kind, limit, enabled]);
+  const [result, setResult] = useState<{
+    request: typeof request;
+    auctions: Auction[];
+    error: boolean;
+  }>();
 
   useEffect(() => {
-    if (!enabled) {
-      setLoading(false);
-      return;
-    }
+    if (!request.enabled) return;
     let cancelled = false;
-    setLoading(true);
-    // useHeader=false: public endpoint, no token needed
-    Get(`website/auction/${kind}`, limit ? { limit } : {}, false)
-      .then((res) => {
-        if (cancelled) return;
-        setAuctions((res.data as { data?: Auction[] }).data ?? []);
-        setError(false);
-      })
-      .catch(() => !cancelled && setError(true))
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [kind, limit, enabled]);
 
-  return { auctions, loading, error };
+    Get(`website/auction/${request.kind}`, request.limit ? { limit: request.limit } : {}, false)
+      .then(({ data }) => {
+        if (!cancelled) setResult({ request, auctions: (data as { data?: Auction[] } | null)?.data ?? emptyAuctions, error: false });
+      })
+      .catch(() => {
+        if (!cancelled) setResult({ request, auctions: emptyAuctions, error: true });
+      });
+
+    return () => { cancelled = true; };
+  }, [request]);
+
+  const current = result?.request === request ? result : undefined;
+  return {
+    auctions: current?.auctions ?? emptyAuctions,
+    loading: enabled && !current,
+    error: current?.error ?? false,
+  };
 }
