@@ -5,7 +5,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { AuthFieldError } from "@/components/common/AuthFields";
 import AuthLayout from "@/components/layout/AuthLayout";
 import { emailSchema } from "@/lib/authValidation";
-import { Post, toastsuccessmsg, toasterrormsg } from "../../ApiHelper";
+import { setBuyerToken } from "@/lib/buyerSession";
+import { Post, getApiErrorMessage } from "../../ApiHelper";
+import { toast } from "sonner";
+import { LoadingSpinner } from "@/components/common/LoadingState";
 
 interface LoginResponse {
   success: boolean;
@@ -21,7 +24,8 @@ export default function Account() {
 
   const [step, setStep] = useState<"email" | "otp">("email");
   const [attempted, setAttempted] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [action, setAction] = useState<"send" | "resend" | "verify">();
+  const loading = Boolean(action);
 
   // Timer states
   const [resendTimer, setResendTimer] = useState(0);
@@ -47,7 +51,8 @@ export default function Account() {
 
   // 1. Send OTP (Initial & Resend)
   async function handleSendOtp(e?: FormEvent<HTMLFormElement>) {
-    if (e) e.preventDefault();
+    e?.preventDefault();
+    if (loading) return;
 
     if (step === "email" && !validation.success) {
       setAttempted(true);
@@ -55,14 +60,20 @@ export default function Account() {
       return;
     }
 
-    setLoading(true);
+    setAction(step === "email" ? "send" : "resend");
     try {
       const formData = new FormData();
       formData.append("email", email);
 
-      await Post("website/buyer/send-login-email-otp", formData, true);
+      const response = await Post("website/buyer/send-login-email-otp", formData);
+      const result = response.data as { success?: boolean; message?: string } | null;
+      if (result?.success === false) {
+        toast.error("Could not send the email code", { id: "buyer-login", description: result.message ?? "Please try again." });
+        return;
+      }
 
-      toastsuccessmsg("OTP sent to your email!");
+      toast.success("Email code sent", { id: "buyer-login", description: "Check your inbox for the six-digit code." });
+      setOtp(["", "", "", "", "", ""]);
       setStep("otp");
       setAttempted(false);
 
@@ -70,38 +81,25 @@ export default function Account() {
       setResendTimer(30);
       setExpiryTimer(300);
     } catch (error: unknown) {
-      // FIXED: Properly extract the error message from the backend response
-      let errorMessage = "Failed to send OTP.";
-
-      if (error instanceof Error && "response" in error) {
-        const apiError = error as {
-          response?: { status?: number; data?: { message?: string } };
-        };
-
-        // Use the specific message sent by the backend (e.g., "Your account has been rejected/blocked.")
-        if (apiError.response?.data?.message) {
-          errorMessage = apiError.response.data.message;
-        }
-      }
-
-      toasterrormsg(errorMessage);
+      toast.error("Could not send the email code", { id: "buyer-login", description: getApiErrorMessage(error) ?? "Please try again." });
     } finally {
-      setLoading(false);
+      setAction(undefined);
     }
   }
 
   // 2. Verify OTP
   async function submitOtp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading || expiryTimer === 0) return;
 
     const otpString = otp.join("");
 
     if (otpString.length !== 6) {
-      toasterrormsg("Please enter a valid 6-digit OTP");
+      toast.error("Enter the six-digit code", { id: "buyer-login" });
       return;
     }
 
-    setLoading(true);
+    setAction("verify");
     try {
       const formData = new FormData();
       formData.append("email", email);
@@ -110,20 +108,17 @@ export default function Account() {
       const response = await Post("website/buyer/verify-login", formData, true);
       const resData = response.data as LoginResponse;
 
-      if (resData.success) {
-        localStorage.setItem("buyerAuthToken", resData.token);
-        toastsuccessmsg("Login successful!");
-        navigate("/");
+      if (resData.success && resData.token) {
+        setBuyerToken(resData.token);
+        toast.success("Signed in", { id: "buyer-login", description: "Your buyer dashboard is ready." });
+        navigate("/dashboard", { replace: true });
+      } else {
+        toast.error("Could not sign in", { id: "buyer-login", description: resData.message || "Check the code and try again." });
       }
     } catch (error: unknown) {
-      const message =
-        error instanceof Error && "response" in error
-          ? (error as { response?: { data?: { message?: string } } }).response
-              ?.data?.message
-          : undefined;
-      toasterrormsg(message || "Invalid OTP");
+      toast.error("Could not verify the code", { id: "buyer-login", description: getApiErrorMessage(error) ?? "Check the code and try again." });
     } finally {
-      setLoading(false);
+      setAction(undefined);
     }
   }
 
@@ -137,14 +132,14 @@ export default function Account() {
   // Handle typing in the boxes
   const handleOtpChange = (element: HTMLInputElement, index: number) => {
     const value = element.value.replace(/\D/g, "");
-    if (!value) return;
+
 
     const newOtp = [...otp];
     newOtp[index] = value.substring(value.length - 1); // Take last char
     setOtp(newOtp);
 
     // Auto-focus next box
-    if (element.nextSibling) {
+    if (value && element.nextSibling) {
       (element.nextSibling as HTMLInputElement).focus();
     }
   };
@@ -174,11 +169,7 @@ export default function Account() {
       .slice(0, 6);
     if (!pastedData) return;
 
-    const newOtp = [...otp];
-    pastedData.split("").forEach((char, i) => {
-      newOtp[i] = char;
-    });
-    setOtp(newOtp);
+    setOtp(Array.from({ length: 6 }, (_, index) => pastedData[index] ?? ""));
 
     // Focus the last filled box
     const inputs = e.currentTarget.parentElement?.querySelectorAll("input");
@@ -204,7 +195,7 @@ export default function Account() {
       </p>
 
       {step === "email" ? (
-        <form className="mt-5 grid gap-4" onSubmit={handleSendOtp} noValidate>
+        <form className="mt-5 grid gap-4" onSubmit={handleSendOtp} noValidate aria-busy={loading}>
           <div className="grid gap-1.5">
             <label
               htmlFor="login-email"
@@ -233,30 +224,31 @@ export default function Account() {
             disabled={loading}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50"
           >
-            {loading ? "Sending..." : "Get OTP"}{" "}
-            <ArrowRight aria-hidden="true" className="size-4" />
+            {action === "send" ? "Sending code…" : "Get OTP"}
+            {action === "send" ? <LoadingSpinner /> : <ArrowRight aria-hidden="true" className="size-4" />}
           </button>
         </form>
       ) : (
-        <form className="mt-5 grid gap-4" onSubmit={submitOtp} noValidate>
+        <form className="mt-5 grid gap-4" onSubmit={submitOtp} noValidate aria-busy={loading}>
           <div className="grid gap-2">
             <label className="text-sm font-semibold text-brand-950">
               One-Time Password (OTP)
             </label>
 
             {/* 6-BOX OTP INPUT */}
-            <div className="flex gap-2 sm:gap-3 justify-between sm:justify-start mt-2">
+            <div className="mt-2 grid grid-cols-6 gap-1.5 sm:max-w-sm sm:gap-2">
               {otp.map((digit, index) => (
                 <input
                   key={index}
                   type="text"
+                  aria-label={`Digit ${index + 1} of verification code`}
                   inputMode="numeric"
                   maxLength={1}
                   value={digit}
                   onChange={(e) => handleOtpChange(e.target, index)}
                   onKeyDown={(e) => handleOtpKeyDown(e, index)}
                   onPaste={handleOtpPaste}
-                  className="w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-bold text-brand-950 rounded-xl border border-slate-300 bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
+                  className="h-12 w-full min-w-0 sm:h-14 text-center text-2xl font-bold text-brand-950 rounded-xl border border-slate-300 bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all"
                   disabled={loading}
                   autoFocus={index === 0}
                 />
@@ -283,13 +275,14 @@ export default function Account() {
             disabled={loading || expiryTimer === 0 || otp.join("").length !== 6}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50"
           >
-            {loading ? "Verifying..." : "Verify & Login"}{" "}
-            <CheckCircle aria-hidden="true" className="size-4" />
+            {action === "verify" ? "Verifying code…" : "Verify & Login"}
+            {action === "verify" ? <LoadingSpinner /> : <CheckCircle aria-hidden="true" className="size-4" />}
           </button>
 
           <div className="flex items-center justify-between mt-2">
             <button
               type="button"
+              disabled={loading}
               onClick={() => setStep("email")}
               className="text-sm text-brand-700 hover:underline"
             >
@@ -300,9 +293,9 @@ export default function Account() {
               type="button"
               disabled={resendTimer > 0 || loading}
               onClick={() => handleSendOtp()}
-              className="text-sm font-bold text-brand-700 hover:underline disabled:opacity-50 disabled:hover:no-underline"
+              className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:underline disabled:opacity-50 disabled:hover:no-underline"
             >
-              {resendTimer > 0 ? `Resend OTP in ${resendTimer}s` : "Resend OTP"}
+              {action === "resend" && <LoadingSpinner />}{action === "resend" ? "Resending code…" : resendTimer > 0 ? `Resend OTP in ${resendTimer}s` : "Resend OTP"}
             </button>
           </div>
         </form>

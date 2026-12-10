@@ -1,410 +1,276 @@
-import { useEffect, useState, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import {
-  LayoutDashboard,
-  User,
-  Car,
-  Gavel,
-  ShieldCheck,
-  Trophy,
-  Wallet,
-  ShoppingBag,
-  FileText,
-  Bell,
-  HelpCircle,
-  Settings,
-  Mail,
-  Phone,
-  MapPin,
-  Building2,
-  CreditCard,
-  LogOut,
-  ArrowLeft,
-  Camera,
+  ArrowRight, Building2, Camera, ChevronDown, CreditCard,
+  LogIn, LogOut, Pencil, ShieldCheck, UserRound, X,
 } from "lucide-react";
-import {
-  Get,
-  Post,
-  getImageUrl,
-  toasterrormsg,
-  toastsuccessmsg,
-} from "../../ApiHelper";
+import { useEffect, useState } from "react";
+import type { ChangeEvent, ReactNode } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { accountSections, buyerSectionPath } from "@/lib/buyerSections";
+import { getBuyerToken, setBuyerToken, useBuyerToken } from "@/lib/buyerSession";
+import { Get, Post, getApiErrorMessage, getImageUrl } from "../../ApiHelper";
+import { toast } from "sonner";
+import { LoadingState } from "@/components/common/LoadingState";
 
 interface BuyerProfile {
   buyerId: number;
-  fullName: string;
-  email: string;
-  mobile: string;
-  buyerType: string;
-  address: string;
-  city: string;
-  state: string;
-  pincode: string;
-  profilePhoto: string | null;
+  fullName?: string;
+  email?: string;
+  mobile?: string;
+  buyerType?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  profilePhoto?: string | null;
   businessName?: string;
   businessType?: string;
   gst?: string;
-  accountNumber: string;
-  ifsc: string;
-  bankName: string;
-  accountHolder: string;
-  created: string;
+  accountNumber?: string;
+  ifsc?: string;
+  bankName?: string;
+  accountHolder?: string;
+}
+
+type ProfileResult = { token: string; profile: BuyerProfile | null };
+
+const panelClass = "min-w-0 rounded-2xl border border-brand-100 bg-white shadow-sm";
+const primaryClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700";
+const outlineClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 text-sm font-bold text-brand-800 hover:bg-brand-50";
+
+function InfoRow({ icon: Icon, title, description, children }: {
+  icon: typeof UserRound;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="group border-b border-slate-100 last:border-0">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-brand-50/60 [&::-webkit-details-marker]:hidden sm:px-6">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon aria-hidden="true" className="size-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-brand-950">{title}</span>
+          <span className="mt-0.5 block text-xs text-slate-600">{description}</span>
+        </span>
+        <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-slate-500 transition group-open:rotate-180" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+function DetailsList({ fields }: { fields: [string, string | undefined][] }) {
+  return (
+    <dl className="grid gap-x-5 gap-y-4 px-4 pt-1 pb-5 sm:grid-cols-2 sm:px-6">
+      {fields.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-xs font-semibold text-slate-600">{label}</dt>
+          <dd className="mt-1 text-sm font-semibold wrap-anywhere text-brand-950">{value || "Not provided"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 export default function Profile() {
   const navigate = useNavigate();
-  const [profile, setProfile] = useState<BuyerProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"personal" | "kyc">("personal");
-
-  // Profile Photo Update State
+  const [search] = useSearchParams();
+  const { hash } = useLocation();
+  const section = accountSections.find(({ id }) => id === search.get("section"));
+  const token = useBuyerToken();
+  const [result, setResult] = useState<ProfileResult>();
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [editingToken, setEditingToken] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadError, setUploadError] = useState("");
+  const profile = result?.token === token ? result?.profile : undefined;
+  const editing = Boolean(token && token === editingToken && profile);
 
   useEffect(() => {
-    const fetchProfile = async () => {
+    if (!token) return;
+    let current = true;
+
+    async function fetchProfile(activeToken: string) {
       try {
-        const res = (await Get("website/buyer/profile", {}, true)) as {
-          data?: { success?: boolean; data?: BuyerProfile };
-        };
-        if (res.data?.success && res.data.data) {
-          setProfile(res.data.data);
-        } else {
-          toasterrormsg("Failed to load profile.");
-        }
+        const response = await Get("website/buyer/profile");
+        const body = response.data as { success?: boolean; data?: BuyerProfile } | null;
+        if (current) setResult({ token: activeToken, profile: body?.success ? body.data ?? null : null });
       } catch {
-        toasterrormsg("Session expired. Please login again.");
-        navigate("/login");
-      } finally {
-        setLoading(false);
+        if (current) setResult({ token: activeToken, profile: null });
       }
-    };
+    }
 
-    fetchProfile();
-  }, [navigate]);
+    void fetchProfile(token);
+    return () => { current = false; };
+  }, [token, loadAttempt]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("buyerAuthToken");
-    navigate("/login");
-  };
+  useEffect(() => {
+    if (section && hash === "#account-section") {
+      const heading = document.getElementById("section-heading");
+      heading?.focus({ preventScroll: true });
+      document.getElementById("account-section")?.scrollIntoView();
+    }
+  }, [section, hash]);
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  function signOut() {
+    setBuyerToken(null);
+    setResult(undefined);
+    setEditingToken(null);
+    toast.success("Signed out", { id: "buyer-session" });
+    navigate("/login", { replace: true });
+  }
+
+  async function uploadPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!token || !file || uploading) return;
+    if (file.type && !file.type.startsWith("image/")) {
+      setUploadError("Choose an image file.");
+      return;
+    }
 
     setUploading(true);
+    setUploadError("");
     try {
-      const formData = new FormData();
-      // The name MUST match the backend field name
-      formData.append("profilePhoto", file);
-
-      const res = await Post("website/buyer/update-photo", formData, true);
-      const resData = res.data as {
-        success: boolean;
-        message: string;
-        profilePhoto?: string;
-      };
-
-      if (resData.success) {
-        setProfile((prev) =>
-          prev ? { ...prev, profilePhoto: resData.profilePhoto || "" } : null,
-        );
-        toastsuccessmsg("Profile photo updated!");
+      const data = new FormData();
+      data.append("profilePhoto", file);
+      const response = await Post("website/buyer/update-photo", data);
+      const body = response.data as { success?: boolean; profilePhoto?: string; message?: string } | null;
+      if (token !== getBuyerToken()) return;
+      if (!body?.success) {
+        toast.error("Could not update the photo", { id: "profile-photo", description: body?.message ?? "Please try again." });
+        return;
       }
-    } catch (error) {
-      console.error(error);
-      toasterrormsg("Failed to update photo.");
+
+      const photo = body.profilePhoto;
+      if (photo) {
+        setResult((previous) => previous?.token === token && previous.profile
+          ? { token, profile: { ...previous.profile, profilePhoto: photo } }
+          : previous);
+      } else {
+        setLoadAttempt((count) => count + 1);
+      }
+      toast.success("Profile photo updated", { id: "profile-photo" });
+      setEditingToken(null);
+    } catch (error: unknown) {
+      if (token === getBuyerToken()) toast.error("Could not update the photo", { id: "profile-photo", description: getApiErrorMessage(error) ?? "Please try again." });
     } finally {
       setUploading(false);
     }
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-pulse text-brand-600 font-semibold">
-          Loading profile...
-        </div>
-      </div>
-    );
   }
 
-  if (!profile) return null;
-
-  const initials = profile.fullName
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .substring(0, 2);
+  const name = profile?.fullName?.trim();
+  const initials = name?.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const mobileNumber = profile?.mobile ? String(profile.mobile).trim() : "";
+  const mobile = mobileNumber ? (mobileNumber.startsWith("+") ? mobileNumber : `+91 ${mobileNumber}`) : undefined;
+  const address = [profile?.address, profile?.city, profile?.state, profile?.pincode].filter(Boolean).join(", ");
+  const dealer = profile?.buyerType?.toLowerCase() === "dealer";
+  const accountEnding = profile?.accountNumber ? String(profile.accountNumber).slice(-4) : undefined;
+  const completeness = [
+    Boolean(name), Boolean(profile?.email && mobile), Boolean(profile?.address && profile.city && profile.state && profile.pincode),
+    Boolean(profile?.bankName && accountEnding && profile.ifsc), Boolean(profile?.profilePhoto),
+    ...(dealer ? [Boolean(profile?.businessName && profile.businessType)] : []),
+  ];
+  const progress = Math.round(completeness.filter(Boolean).length / completeness.length * 100);
 
   return (
-    <div className="bg-slate-50 min-h-screen py-8">
-      <div className="container-page max-w-6xl mx-auto px-4">
-        {/* Breadcrumb */}
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-brand-600 mb-6 transition"
-        >
-          <ArrowLeft className="size-4" /> Back to Home
-        </Link>
-
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* LEFT SIDEBAR */}
-          <div className="w-full lg:w-64 shrink-0">
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-              <div className="p-4 border-b border-slate-100 flex items-center gap-3">
-                <div className="size-10 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold">
-                  {initials}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-brand-950 truncate">
-                    {profile.fullName}
-                  </p>
-                  <p className="text-xs text-slate-500 truncate">
-                    {profile.email}
-                  </p>
-                </div>
-              </div>
-
-              <nav className="p-2 space-y-1">
-                {/* Dashboard is typically the default active state */}
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg  text-slate-600 hover:bg-slate-50 font-semibold text-sm transition">
-                  <LayoutDashboard className="size-4" /> Dashboard
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-brand-50 text-brand-700 font-medium text-sm transition">
-                  <User className="size-4" /> My Profile
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <Car className="size-4" /> Browse Vehicles
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <Gavel className="size-4" /> Auctions
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <ShieldCheck className="size-4" /> My Bids
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <Trophy className="size-4" /> Won Auctions
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <Wallet className="size-4" /> My Wallet
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <ShoppingBag className="size-4" /> My Orders
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <FileText className="size-4" /> My Documents
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <Bell className="size-4" /> Notifications
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <HelpCircle className="size-4" /> Support & Help
-                </button>
-
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <Settings className="size-4" /> Setting & Logout
-                </button>
-              </nav>
-
-              <div className="p-2 border-t border-slate-100 mt-2">
-                <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold text-sm transition"
-                >
-                  <LogOut className="size-4" /> Logout
-                </button>
+    <>
+      <section className="overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm sm:rounded-3xl" aria-labelledby="profile-heading">
+        <div className="bg-linear-to-br from-brand-950 to-brand-700 px-4 pt-5 pb-6 text-white sm:px-7 sm:py-8">
+          <h1 id="profile-heading" className="text-lg font-extrabold sm:text-xl">My profile</h1>
+          <div className="mt-5 flex items-center gap-4 sm:gap-6">
+            <div className="shrink-0">
+              <div
+                role={profile ? "progressbar" : undefined}
+                aria-label={profile ? "Profile completion" : undefined}
+                aria-valuenow={profile ? progress : undefined}
+                className="grid size-20 place-items-center rounded-full p-1.5 sm:size-24"
+                style={{ background: `conic-gradient(#8cb3ff ${progress}%, #ffffff29 0)` }}
+              >
+                <span className="relative grid size-full place-items-center overflow-hidden rounded-full bg-brand-800 text-xl font-extrabold">
+                  {initials || <UserRound aria-hidden="true" className="size-8" />}
+                  {profile?.profilePhoto && <img key={profile.profilePhoto} src={getImageUrl(profile.profilePhoto)} alt="" className="absolute inset-0 size-full object-cover" onError={(event) => { event.currentTarget.hidden = true; }} />}
+                </span>
               </div>
             </div>
-          </div>
-
-          {/* RIGHT CONTENT */}
-          <div className="flex-1 min-w-0">
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-              {/* Cover */}
-              <div className="h-32 bg-brand-600"></div>
-
-              <div className="px-6 sm:px-8 pb-8">
-                {/* Avatar Header */}
-                <div className="relative flex flex-col sm:flex-row sm:items-end gap-6 -mt-12 mb-8">
-                  <div className="relative group">
-                    {profile.profilePhoto ? (
-                      <img
-                        src={getImageUrl(profile.profilePhoto)}
-                        alt={profile.fullName}
-                        className="size-28 rounded-2xl border-4 border-white object-cover bg-white shadow-md"
-                      />
-                    ) : (
-                      <div className="size-28 rounded-2xl border-4 border-white bg-brand-100 text-brand-700 flex items-center justify-center text-4xl font-bold shadow-md">
-                        {initials}
-                      </div>
-                    )}
-
-                    {/* Upload Button */}
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploading}
-                      className="absolute bottom-0 right-0 p-2 bg-white rounded-full shadow-md text-brand-600 hover:bg-slate-50 transition border border-slate-200"
-                    >
-                      <Camera className="size-4" />
-                    </button>
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleImageUpload}
-                      accept="image/*"
-                      className="hidden"
-                    />
-                  </div>
-
-                  <div className="pb-2">
-                    <h1 className="text-2xl font-extrabold text-brand-950">
-                      {profile.fullName}
-                    </h1>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-700 capitalize">
-                        {profile.buyerType}
-                      </span>
-                      <span className="text-sm text-slate-500 font-medium">
-                        ID: #{profile.buyerId}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tabs */}
-                <div className="flex border-b border-slate-200 mb-6 gap-6">
-                  <button
-                    onClick={() => setActiveTab("personal")}
-                    className={`pb-3 text-sm font-bold transition border-b-2 ${activeTab === "personal" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
-                  >
-                    Personal Info
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("kyc")}
-                    className={`pb-3 text-sm font-bold transition border-b-2 ${activeTab === "kyc" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
-                  >
-                    KYC & Bank
-                  </button>
-                </div>
-
-                {/* Tab Content: Personal */}
-                {activeTab === "personal" && (
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <div className="flex items-start gap-3">
-                      <Mail className="size-5 text-brand-500 mt-0.5" />
-                      <div>
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                          Email
-                        </p>
-                        <p className="text-sm font-medium text-brand-950 mt-0.5">
-                          {profile.email}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3">
-                      <Phone className="size-5 text-brand-500 mt-0.5" />
-                      <div>
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                          Mobile
-                        </p>
-                        <p className="text-sm font-medium text-brand-950 mt-0.5">
-                          +91 {profile.mobile}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-3 md:col-span-2">
-                      <MapPin className="size-5 text-brand-500 mt-0.5" />
-                      <div>
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                          Address
-                        </p>
-                        <p className="text-sm font-medium text-brand-950 mt-0.5">
-                          {profile.address}, {profile.city}, {profile.state} -{" "}
-                          {profile.pincode}
-                        </p>
-                      </div>
-                    </div>
-
-                    {profile.buyerType === "dealer" && (
-                      <>
-                        <div className="flex items-start gap-3">
-                          <Building2 className="size-5 text-brand-500 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                              Business Name
-                            </p>
-                            <p className="text-sm font-medium text-brand-950 mt-0.5">
-                              {profile.businessName || "N/A"}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-3">
-                          <FileText className="size-5 text-brand-500 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                              GST Number
-                            </p>
-                            <p className="text-sm font-medium text-brand-950 mt-0.5">
-                              {profile.gst || "N/A"}
-                            </p>
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {/* Tab Content: KYC & Bank */}
-                {activeTab === "kyc" && (
-                  <div className="space-y-6">
-                    <div className="flex items-start gap-3">
-                      <CreditCard className="size-5 text-brand-500 mt-0.5" />
-                      <div>
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                          Bank Details
-                        </p>
-                        <p className="text-sm font-bold text-brand-950 mt-1">
-                          {profile.bankName}
-                        </p>
-                        <p className="text-sm text-slate-600 mt-1">
-                          A/C: ****{profile.accountNumber.slice(-4)}
-                        </p>
-                        <p className="text-sm text-slate-600">
-                          IFSC: {profile.ifsc}
-                        </p>
-                        <p className="text-sm text-slate-600">
-                          Holder: {profile.accountHolder}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 px-4 py-3 bg-green-50 text-green-700 rounded-lg border border-green-100 w-fit">
-                      <ShieldCheck className="size-5" />
-                      <span className="text-sm font-bold">
-                        KYC Documents Verified
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
+            <div className="min-w-0">
+              <p className="text-xl font-extrabold wrap-anywhere sm:text-3xl">{name || "Buyer account"}</p>
+              {(mobile || profile?.email) && <p className="mt-1 text-sm wrap-anywhere text-blue-100">{mobile || profile?.email}</p>}
+              {profile && <p className="mt-2 text-xs font-semibold text-blue-100"><span className="text-white">{progress}% complete</span>{profile.buyerType && <> · <span className="capitalize">{profile.buyerType}</span></>}</p>}
+              {!token && <p className="mt-1 text-sm text-blue-100">Sign in to view your buyer details.</p>}
             </div>
           </div>
         </div>
+
+        <div className="flex flex-wrap gap-2.5 p-4 sm:p-6">
+          {profile && <button type="button" className={primaryClass} onClick={() => { setUploadError(""); setEditingToken(token); }}>
+            <Pencil aria-hidden="true" className="size-4" /> Edit profile
+          </button>}
+          {!token && <Link to="/login" className={primaryClass}><LogIn aria-hidden="true" className="size-4" /> Sign in</Link>}
+          {profile && <Link to={buyerSectionPath("documents")} className={outlineClass}><ShieldCheck aria-hidden="true" className="size-4" /> Verification</Link>}
+        </div>
+        {token && profile === undefined && <div className="px-4 pb-5 sm:px-6"><LoadingState label="Loading profile…" /></div>}
+        {token && profile === null && <div className="px-4 pb-5 sm:px-6">
+          <p role="alert" className="text-sm text-red-700">Your profile could not be loaded.</p>
+          <button type="button" className="mt-1 min-h-11 text-sm font-bold text-brand-700 hover:underline" onClick={() => { setResult(undefined); setLoadAttempt((count) => count + 1); }}>Try again</button>
+        </div>}
+      </section>
+
+      <div className="mt-5 grid gap-5 empty:hidden sm:mt-6">
+        {profile && !section && (
+          <section className={panelClass} aria-labelledby="details-heading">
+            <h2 id="details-heading" className="border-b border-slate-100 px-4 py-4 text-base font-extrabold text-brand-950 sm:px-6">Account details</h2>
+            <InfoRow icon={UserRound} title="Personal information" description="Name, contact details and address">
+              <DetailsList fields={[["Full name", profile.fullName], ["Email", profile.email], ["Mobile", mobile], ["Address", address]]} />
+            </InfoRow>
+            {dealer && <InfoRow icon={Building2} title="Business details" description="Company details for your dealer account">
+              <DetailsList fields={[["Business name", profile.businessName], ["Business type", profile.businessType], ["GST number", profile.gst]]} />
+            </InfoRow>}
+            <InfoRow icon={ShieldCheck} title="Verification" description="Get help with your account documents">
+              <p className="px-4 pt-1 text-sm leading-relaxed text-slate-600 sm:px-6">Contact support to check your verification status or update your documents.</p>
+              <Link to="/contact-us" className="mx-4 my-2 inline-flex min-h-11 items-center text-sm font-bold text-brand-700 hover:underline sm:mx-6">Contact support</Link>
+            </InfoRow>
+            <InfoRow icon={CreditCard} title="Bank details" description="View the bank account linked to your profile">
+              <DetailsList fields={[["Bank name", profile.bankName], ["Account holder", profile.accountHolder], ["Account number", accountEnding ? `•••• ${accountEnding}` : undefined], ["IFSC", profile.ifsc]]} />
+            </InfoRow>
+          </section>
+        )}
+
+        {section && (
+          <section id="account-section" className={panelClass + " p-4 sm:p-6"} aria-labelledby="section-heading">
+            <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-700"><section.icon aria-hidden="true" className="size-5" /></span>
+            <h2 id="section-heading" tabIndex={-1} className="mt-3 text-xl font-extrabold text-brand-950">{section.label}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">{token || section.id === "settings" ? section.message : "Sign in to access this part of your buyer account."}</p>
+            {section.id === "settings" && token ? (
+              <button type="button" onClick={signOut} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-200 px-4 text-sm font-bold text-red-700 hover:bg-red-50">
+                <LogOut aria-hidden="true" className="size-4" /> Sign out
+              </button>
+            ) : (
+              <Link to={token ? section.to : "/login"} className={outlineClass + " mt-4"}>{token ? section.action : "Sign in"} <ArrowRight aria-hidden="true" className="size-4" /></Link>
+            )}
+          </section>
+        )}
+
       </div>
-    </div>
+
+      <Dialog open={editing} onClose={() => setEditingToken(null)} className="relative z-50">
+        <DialogBackdrop className="fixed inset-0 bg-brand-950/50" />
+        <div className="fixed inset-0 grid place-items-center overflow-y-auto p-4">
+          <DialogPanel className="relative w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <DialogTitle className="text-xl font-extrabold text-brand-950">Edit profile</DialogTitle>
+              <button type="button" onClick={() => setEditingToken(null)} aria-label="Close edit profile" className="grid size-11 place-items-center rounded-lg text-slate-600 hover:bg-brand-50"><X aria-hidden="true" className="size-5" /></button>
+            </div>
+            <label className="mt-3 grid gap-2 rounded-xl border border-dashed border-brand-300 bg-brand-50 p-4 text-sm font-bold text-brand-950">
+              <span className="flex items-center gap-2"><Camera aria-hidden="true" className="size-5 text-brand-700" /> Profile photo</span>
+              <input type="file" accept="image/*" disabled={uploading} onChange={uploadPhoto} className="w-full min-w-0 text-xs font-normal file:mr-2 file:min-h-10 file:rounded-lg file:border-0 file:bg-brand-600 file:px-3 file:font-semibold file:text-white" />
+            </label>
+            {uploading && <div className="mt-3"><LoadingState label="Uploading photo…" /></div>}
+            {uploadError && <p role="alert" className="mt-3 text-sm text-red-700">{uploadError}</p>}
+            <p className="mt-4 text-sm leading-relaxed text-slate-600">For changes to your personal, business or bank details, <Link to="/contact-us" className="font-bold text-brand-700 hover:underline">contact support</Link>.</p>
+          </DialogPanel>
+        </div>
+      </Dialog>
+    </>
   );
 }

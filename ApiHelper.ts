@@ -83,19 +83,11 @@ function hasAuthFailureStatus(data: unknown): boolean {
   );
 }
 
-// --- Toast Messages ---
-function showToast(type: "error" | "success", message: string) {
-  window.dispatchEvent(
-    new CustomEvent("app-toast", { detail: { type, message } }),
-  );
-}
-
-export function toasterrormsg(message: string) {
-  showToast("error", message);
-}
-
-export function toastsuccessmsg(message: string) {
-  showToast("success", message);
+export function getApiErrorMessage(error: unknown): string | undefined {
+  if (!isApiError(error)) return undefined;
+  const data = error.response?.data;
+  if (typeof data !== "object" || data === null || !("message" in data)) return undefined;
+  return typeof data.message === "string" && data.message.trim() ? data.message : undefined;
 }
 
 // --- Base URL ---

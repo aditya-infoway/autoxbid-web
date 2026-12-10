@@ -21,7 +21,9 @@ import {
   dealerKycSchema,
   registrationSchemas,
 } from "@/lib/authValidation";
-import { Post, toastsuccessmsg, toasterrormsg } from "../../ApiHelper";
+import { Post, getApiErrorMessage } from "../../ApiHelper";
+import { toast } from "sonner";
+import { LoadingSpinner } from "@/components/common/LoadingState";
 import { Country, State, City } from "country-state-city";
 
 interface RegisterResponse {
@@ -31,24 +33,6 @@ interface RegisterResponse {
     buyerId: number;
     fullName: string;
   };
-}
-
-function getErrorMessage(error: unknown): string | undefined {
-  if (!error || typeof error !== "object" || !("response" in error)) {
-    return undefined;
-  }
-
-  const response = error.response;
-  if (!response || typeof response !== "object" || !("data" in response)) {
-    return undefined;
-  }
-
-  const data = response.data;
-  if (!data || typeof data !== "object" || !("message" in data)) {
-    return undefined;
-  }
-
-  return typeof data.message === "string" ? data.message : undefined;
 }
 
 const steps = [
@@ -228,6 +212,7 @@ export default function BuyerRegistration() {
   const [birthDate, setBirthDate] = useState<Date>();
   const [attempted, setAttempted] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [otpMobile, setOtpMobile] = useState<string>();
   const [verifiedMobile, setVerifiedMobile] = useState<string>();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -288,6 +273,7 @@ export default function BuyerRegistration() {
 
   async function submitStep(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     const form = event.currentTarget;
     const validation = schema.safeParse(draft);
 
@@ -305,15 +291,23 @@ export default function BuyerRegistration() {
       if (mobileVerified) {
         goTo("buyer");
       } else {
+        setSubmitting(true);
         try {
           // Call backend to send OTP
-          await Post("website/buyer/send-otp", { mobile: values.mobile });
-          toastsuccessmsg("OTP sent! (Use 123456 for testing)");
+          const response = await Post("website/buyer/send-otp", { mobile: values.mobile });
+          const result = response.data as { success?: boolean; message?: string } | null;
+          if (result?.success === false) {
+            toast.error("Could not request a mobile code", { id: "registration-code", description: result.message ?? "Please try again." });
+            return;
+          }
+          toast.success("Mobile code requested", { id: "registration-code", description: "Continue to the mobile verification step." });
           shouldFocus.current = true;
           setAttempted(false);
           setOtpMobile(values.mobile);
         } catch (error: unknown) {
-          toasterrormsg(getErrorMessage(error) || "Failed to send OTP");
+          toast.error("Could not request a mobile code", { id: "registration-code", description: getApiErrorMessage(error) ?? "Please try again." });
+        } finally {
+          setSubmitting(false);
         }
       }
       return;
@@ -325,7 +319,7 @@ export default function BuyerRegistration() {
       return;
     }
 
-    // 4. FINAL SUBMIT (Bank step) - Call Register API
+    setSubmitting(true);
     try {
       const formData = new FormData();
 
@@ -356,7 +350,7 @@ export default function BuyerRegistration() {
       const resData = response.data as RegisterResponse;
 
       if (resData.success) {
-        toastsuccessmsg("Registration submitted! Await admin approval.");
+        toast.success("Registration submitted", { id: "registration-submit", description: "Your buyer application is awaiting approval." });
 
         shouldFocus.current = true;
         setValues({ country: "India" });
@@ -370,11 +364,13 @@ export default function BuyerRegistration() {
           privacyPolicy: false,
         });
         setComplete(true);
+      } else {
+        toast.error("Registration could not be submitted", { id: "registration-submit", description: resData.message || "Please review your details and try again." });
       }
     } catch (error: unknown) {
-      toasterrormsg(
-        getErrorMessage(error) || "Registration failed. Please try again.",
-      );
+      toast.error("Registration could not be submitted", { id: "registration-submit", description: getApiErrorMessage(error) ?? "Please try again." });
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -886,29 +882,25 @@ export default function BuyerRegistration() {
               className="mt-6"
               noValidate
               onSubmit={submitStep}
+              aria-busy={submitting}
             >
-              {renderStep()}
+              <fieldset disabled={submitting} className="min-w-0">{renderStep()}</fieldset>
               <div className="mt-7 flex items-center gap-3 border-t border-slate-100 pt-5">
                 {stepIndex > 0 && (
                   <button
                     type="button"
+                    disabled={submitting}
                     onClick={() => goTo(activeSteps[stepIndex - 1].id)}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 px-3.5 text-sm font-bold text-brand-700 transition hover:bg-brand-50"
                   >
                     <ArrowLeft className="size-4" aria-hidden="true" /> Back
                   </button>
                 )}
-                <button type="submit" className={primaryClass + " ml-auto"}>
-                  {stepId === "bank"
-                    ? "Submit"
-                    : stepId === "mobile" && !mobileVerified
-                      ? "Get OTP"
-                      : "Continue"}
-                  {stepId === "bank" ? (
-                    <Check className="size-4" aria-hidden="true" />
-                  ) : (
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  )}
+                <button type="submit" disabled={submitting} className={primaryClass + " ml-auto disabled:opacity-60"}>
+                  {submitting
+                    ? stepId === "mobile" ? "Requesting code…" : "Submitting application…"
+                    : stepId === "bank" ? "Submit" : stepId === "mobile" && !mobileVerified ? "Get OTP" : "Continue"}
+                  {submitting ? <LoadingSpinner /> : stepId === "bank" ? <Check className="size-4" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
                 </button>
               </div>
             </form>

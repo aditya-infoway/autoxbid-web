@@ -22,6 +22,7 @@ import {
   UserCircle,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { useBuyerToken } from "@/lib/buyerSession";
 import { supportEmail, supportPhone } from "@/lib/siteContact";
 import logo from "../../assets/logo.png";
 
@@ -59,13 +60,7 @@ export default function Header({ appMode }: { appMode: boolean }) {
   const { pathname, search, hash } = useLocation();
   const currentPath = `${pathname}${search}${hash}`;
 
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  // ADD THIS: Check token on mount and page change
-  useEffect(() => {
-    const token = localStorage.getItem("buyerAuthToken");
-    setIsLoggedIn(!!token);
-  }, [pathname]);
+  const isLoggedIn = Boolean(useBuyerToken());
 
   useEffect(() => {
     if (appMode) return;

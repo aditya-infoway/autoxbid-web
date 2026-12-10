@@ -9,6 +9,8 @@ const pageTitles = new Map([
   ["/vehicles", "All Vehicles"],
   ["/login", "Login"],
   ["/register", "Register"],
+  ["/dashboard", "Dashboard"],
+  ["/profile", "My Profile"],
 ]);
 
 export default function Breadcrumb() {
