@@ -8,6 +8,7 @@ import Vehicles from "./pages/Vehicles";
 import VehicleDetail from "./pages/VehicleDetail";
 import Layout from "./components/layout/Layout";
 import Profile from "./pages/Profile";
+import RequireBuyer from "./components/common/RequireBuyer";
 
 const Account = lazy(() => import("./pages/Account"));
 const BuyerRegistration = lazy(() => import("./pages/BuyerRegistration"));
@@ -71,8 +72,10 @@ export default function App() {
               </Suspense>
             }
           />
-          <Route path="/vehicles/:id" element={<VehicleDetail />} />
-          <Route path="/profile" element={<Profile />} />
+          <Route element={<RequireBuyer />}>
+            <Route path="/vehicles/:id" element={<VehicleDetail />} />
+            <Route path="/profile" element={<Profile />} />
+          </Route>
         </Route>
       </Routes>
     </>
