@@ -1,19 +1,26 @@
 import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
+  LayoutDashboard,
+  User,
+  Car,
+  Gavel,
+  ShieldCheck,
+  Trophy,
+  Wallet,
+  ShoppingBag,
+  FileText,
+  Bell,
+  HelpCircle,
+  Settings,
   Mail,
   Phone,
   MapPin,
   Building2,
   CreditCard,
-  FileText,
   LogOut,
   ArrowLeft,
   Camera,
-  ShieldCheck,
-  LayoutDashboard,
-  Settings,
-  Bell,
 } from "lucide-react";
 import {
   Get,
@@ -112,7 +119,6 @@ export default function Profile() {
     }
   };
 
-
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -162,17 +168,53 @@ export default function Profile() {
               </div>
 
               <nav className="p-2 space-y-1">
-                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-brand-50 text-brand-700 font-semibold text-sm transition">
-                  <LayoutDashboard className="size-4" /> My Profile
+                {/* Dashboard is typically the default active state */}
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg  text-slate-600 hover:bg-slate-50 font-semibold text-sm transition">
+                  <LayoutDashboard className="size-4" /> Dashboard
                 </button>
+
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-brand-50 text-brand-700 font-medium text-sm transition">
+                  <User className="size-4" /> My Profile
+                </button>
+
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                  <Car className="size-4" /> Browse Vehicles
+                </button>
+
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                  <Gavel className="size-4" /> Auctions
+                </button>
+
                 <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
                   <ShieldCheck className="size-4" /> My Bids
                 </button>
+
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                  <Trophy className="size-4" /> Won Auctions
+                </button>
+
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                  <Wallet className="size-4" /> My Wallet
+                </button>
+
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                  <ShoppingBag className="size-4" /> My Orders
+                </button>
+
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                  <FileText className="size-4" /> My Documents
+                </button>
+
                 <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
                   <Bell className="size-4" /> Notifications
                 </button>
+
                 <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
-                  <Settings className="size-4" /> Settings
+                  <HelpCircle className="size-4" /> Support & Help
+                </button>
+
+                <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                  <Settings className="size-4" /> Setting & Logout
                 </button>
               </nav>
 

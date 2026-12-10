@@ -27,7 +27,6 @@ import { Country, State, City } from "country-state-city";
 interface RegisterResponse {
   success: boolean;
   message: string;
-  token: string;
   data: {
     buyerId: number;
     fullName: string;
@@ -357,8 +356,7 @@ export default function BuyerRegistration() {
       const resData = response.data as RegisterResponse;
 
       if (resData.success) {
-        localStorage.setItem("buyerAuthToken", resData.token);
-        toastsuccessmsg("Registration successful!");
+        toastsuccessmsg("Registration submitted! Await admin approval.");
 
         shouldFocus.current = true;
         setValues({ country: "India" });
@@ -632,7 +630,7 @@ export default function BuyerRegistration() {
             })}
           </div>
         );
-          case "address": {
+      case "address": {
         return (
           <div className={fieldGrid}>
             {selectField("addressType", "Address type", [
@@ -724,7 +722,10 @@ export default function BuyerRegistration() {
               placeholder: "Enter your pincode",
               label: "Pincode",
               autoComplete: "postal-code",
-              inputMode: values.country?.trim().toLowerCase() === "india" ? "numeric" : undefined,
+              inputMode:
+                values.country?.trim().toLowerCase() === "india"
+                  ? "numeric"
+                  : undefined,
             })}
           </div>
         );
@@ -826,14 +827,14 @@ export default function BuyerRegistration() {
             tabIndex={-1}
             className="text-3xl font-extrabold tracking-tight text-brand-950 outline-none"
           >
-            Registration preview complete
+            Registration submitted
           </h2>
           <p className="text-sm leading-relaxed text-slate-600">
-            You’ve completed every step. Your details and documents stayed on
-            this page and the draft has been cleared.
+            Your account is pending admin approval. Once approved, you can log
+            in with your registered email.
           </p>
-          <Link to="/" className={primaryClass}>
-            Back to home <ArrowRight className="size-4" aria-hidden="true" />
+          <Link to="/login" className={primaryClass}>
+            Go to login <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
       ) : (
