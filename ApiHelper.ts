@@ -1,6 +1,6 @@
-/* eslint-disable react-refresh/only-export-components */
+// --- Types ---
 type ApiResponse<T = unknown> = { data: T; status: number };
-type ApiError = Error & { response?: { status: number } };
+type ApiError = Error & { response?: { status: number; data?: unknown } };
 
 async function request<T = unknown>(
   method: string,
@@ -12,28 +12,40 @@ async function request<T = unknown>(
     responseType?: "blob";
   } = {},
 ): Promise<ApiResponse<T>> {
+  // Handle URL params
   if (options.params) {
     const query = new URLSearchParams();
     Object.entries(options.params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) query.append(key, String(value));
+      if (value !== undefined && value !== null)
+        query.append(key, String(value));
     });
     const search = query.toString();
     if (search) url += `${url.includes("?") ? "&" : "?"}${search}`;
   }
 
+  // Handle Body data
   const isFormData = options.data instanceof FormData;
   let body: BodyInit | null | undefined;
+
   if (options.data !== undefined) {
-    body = isFormData || typeof options.data === "string" ? options.data : JSON.stringify(options.data);
+    if (isFormData || typeof options.data === "string") {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      body = options.data as any; // Safe cast to satisfy BodyInit
+    } else {
+      body = JSON.stringify(options.data);
+    }
   }
 
+  // Fetch request
   const response = await fetch(url, {
     method,
     headers: options.headers,
     body,
   });
 
-  let data: unknown;
+  // Handle Response
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let data: any; // Use 'any' to avoid complex generic casting
   if (options.responseType === "blob") {
     data = await response.blob();
   } else {
@@ -45,12 +57,16 @@ async function request<T = unknown>(
     }
   }
 
+  // Handle Errors
   if (!response.ok) {
-    const error = new Error(`Request failed with status ${response.status}`) as ApiError;
-    error.response = { status: response.status };
+    const error = new Error(
+      `Request failed with status ${response.status}`,
+    ) as ApiError;
+   error.response = { status: response.status, data };
     throw error;
   }
-  return { data, status: response.status };
+
+  return { data: data as T, status: response.status };
 }
 
 function isApiError(error: unknown): error is ApiError {
@@ -61,14 +77,19 @@ function hasAuthFailureStatus(data: unknown): boolean {
   if (typeof data !== "object" || data === null || !("status" in data)) {
     return false;
   }
-  return data.status === 401 || data.status === 403;
-}
-
-function showToast(type: "error" | "success", message: string) {
-  window.dispatchEvent(new CustomEvent("app-toast", { detail: { type, message } }));
+  return (
+    (data as Record<string, unknown>).status === 401 ||
+    (data as Record<string, unknown>).status === 403
+  );
 }
 
 // --- Toast Messages ---
+function showToast(type: "error" | "success", message: string) {
+  window.dispatchEvent(
+    new CustomEvent("app-toast", { detail: { type, message } }),
+  );
+}
+
 export function toasterrormsg(message: string) {
   showToast("error", message);
 }
@@ -78,10 +99,11 @@ export function toastsuccessmsg(message: string) {
 }
 
 // --- Base URL ---
-// Uses Vite env variable, falls back to localhost:8010 if not set
-const viteEnv = (import.meta as ImportMeta & {
-  env?: Record<string, string | undefined>;
-}).env;
+const viteEnv = (
+  import.meta as ImportMeta & {
+    env?: Record<string, string | undefined>;
+  }
+).env;
 const BASE_URL = viteEnv?.VITE_API_URL || "http://localhost:8010/";
 
 // --- Get Token ---
@@ -90,19 +112,33 @@ function getToken() {
 }
 
 // --- Headers ---
+// function Header(data: unknown) {
+//   const xToken = getToken();
+//   const isFormData = data instanceof FormData;
+
+//   return {
+//     headers: {
+//       "x-token": xToken,
+//       apitoken: "2ed1b72407c91c22dc7bd2b729f67145",
+//       ...(isFormData ? {} : { "Content-Type": "application/json" }),
+//       elevel: "0",
+//     },
+//   };
+// }
+
+
 function Header(data: unknown) {
   const xToken = getToken();
-
-  // If data is FormData, let the browser set the Content-Type (with boundary) automatically
   const isFormData = data instanceof FormData;
 
   return {
     headers: {
       "x-token": xToken,
       apitoken: "2ed1b72407c91c22dc7bd2b729f67145",
+      // ONLY set Content-Type if it's NOT FormData
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       elevel: "0",
-    },
+    } as Record<string, string>, // Cast to fix TS errors
   };
 }
 
@@ -121,7 +157,10 @@ export const Post = async (
 ) => {
   try {
     const url = `${BASE_URL}${fileName}`;
-    const response = await request("POST", url, { data, ...(useHeader ? Header(data) : {}) });
+    const response = await request("POST", url, {
+      data,
+      ...(useHeader ? Header(data) : {}),
+    });
 
     if (hasAuthFailureStatus(response.data)) {
       Logout();
@@ -172,7 +211,10 @@ export const Put = async (
 ) => {
   try {
     const url = `${BASE_URL}${fileName}`;
-    const response = await request("PUT", url, { data, ...(useHeader ? Header(data) : {}) });
+    const response = await request("PUT", url, {
+      data,
+      ...(useHeader ? Header(data) : {}),
+    });
 
     if (hasAuthFailureStatus(response.data)) {
       Logout();
@@ -222,7 +264,7 @@ export const GetBlob = async (
 ) => {
   try {
     const url = `${BASE_URL}${fileName}`;
-    const response = await request(url, "GET", {
+    const response = await request("GET", url, {
       params: data,
       responseType: "blob",
       ...Header(null),
@@ -243,7 +285,6 @@ export const GetBlob = async (
 export const getImageUrl = (path: string | null | undefined) => {
   if (!path) return "";
   if (path.startsWith("http")) return path;
-  // Remove leading slash if present to avoid double slashes
   const cleanPath = path.startsWith("/") ? path.slice(1) : path;
   return `${BASE_URL}${cleanPath}`;
 };

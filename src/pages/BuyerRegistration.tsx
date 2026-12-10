@@ -21,7 +21,36 @@ import {
   dealerKycSchema,
   registrationSchemas,
 } from "@/lib/authValidation";
-import { Post, toastsuccessmsg, toasterrormsg } from "../../ApiHelper"; // Adjust path if needed
+import { Post, toastsuccessmsg, toasterrormsg } from "../../ApiHelper";
+import { Country, State, City } from "country-state-city";
+
+interface RegisterResponse {
+  success: boolean;
+  message: string;
+  token: string;
+  data: {
+    buyerId: number;
+    fullName: string;
+  };
+}
+
+function getErrorMessage(error: unknown): string | undefined {
+  if (!error || typeof error !== "object" || !("response" in error)) {
+    return undefined;
+  }
+
+  const response = error.response;
+  if (!response || typeof response !== "object" || !("data" in response)) {
+    return undefined;
+  }
+
+  const data = response.data;
+  if (!data || typeof data !== "object" || !("message" in data)) {
+    return undefined;
+  }
+
+  return typeof data.message === "string" ? data.message : undefined;
+}
 
 const steps = [
   {
@@ -206,6 +235,18 @@ export default function BuyerRegistration() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shouldFocus = useRef(false);
 
+  // Add these to keep track of the selected codes
+  const [selectedCountryCode, setSelectedCountryCode] = useState("IN");
+  const [selectedStateCode, setSelectedStateCode] = useState("");
+
+  // Get the lists dynamically based on selection
+  const allCountries = Country.getAllCountries();
+  const allStates = State.getStatesOfCountry(selectedCountryCode);
+  const allCities = City.getCitiesOfState(
+    selectedCountryCode,
+    selectedStateCode,
+  );
+
   const dealer = values.buyerType === "dealer";
   const activeSteps =
     values.buyerType === "individual"
@@ -267,13 +308,13 @@ export default function BuyerRegistration() {
       } else {
         try {
           // Call backend to send OTP
-          await Post("web/buyer/send-otp", { mobile: values.mobile }, false);
+          await Post("website/buyer/send-otp", { mobile: values.mobile });
           toastsuccessmsg("OTP sent! (Use 123456 for testing)");
           shouldFocus.current = true;
           setAttempted(false);
           setOtpMobile(values.mobile);
-        } catch (error: any) {
-          toasterrormsg(error.response?.data?.message || "Failed to send OTP");
+        } catch (error: unknown) {
+          toasterrormsg(getErrorMessage(error) || "Failed to send OTP");
         }
       }
       return;
@@ -289,39 +330,36 @@ export default function BuyerRegistration() {
     try {
       const formData = new FormData();
 
-      // Append all text/select fields
       Object.keys(values).forEach((key) => {
         if (values[key]) formData.append(key, values[key]);
       });
+      if (birthDate) {
+        const y = birthDate.getFullYear();
+        const m = String(birthDate.getMonth() + 1).padStart(2, "0");
+        const d = String(birthDate.getDate()).padStart(2, "0");
+        formData.append("birthDate", `${y}-${m}-${d}`);
+      }
 
-      // Append birthDate (converted to YYYY-MM-DD)
-      if (birthDate)
-        formData.append("birthDate", birthDate.toISOString().split("T")[0]);
-
-      // Append Consents (FIXED TYPESCRIPT ERROR)
       (Object.keys(consent) as Array<keyof typeof consent>).forEach((key) => {
-        formData.append(key, String(consent[key]));
+        formData.append(key + "Accepted", String(consent[key]));
       });
-      // Append Static OTP
+
       formData.append("otp", "123456");
 
-      // Append Files
       Object.keys(files).forEach((key) => {
         if (files[key]) {
           formData.append(key, files[key] as File);
         }
       });
 
-      // Make the API call
-      const response = await Post("web/buyer/register", formData);
+      // FIXED: Removed the generic and updated URL to match backend
+      const response = await Post("website/buyer/register", formData);
+      const resData = response.data as RegisterResponse;
 
-      if (response.data.success) {
-        // Save token for future authenticated requests
-        localStorage.setItem("buyerAuthToken", response.data.token);
-
+      if (resData.success) {
+        localStorage.setItem("buyerAuthToken", resData.token);
         toastsuccessmsg("Registration successful!");
 
-        // Reset form and show success screen
         shouldFocus.current = true;
         setValues({ country: "India" });
         setFiles({});
@@ -335,10 +373,9 @@ export default function BuyerRegistration() {
         });
         setComplete(true);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toasterrormsg(
-        error.response?.data?.message ||
-          "Registration failed. Please try again.",
+        getErrorMessage(error) || "Registration failed. Please try again.",
       );
     }
   }
@@ -595,8 +632,7 @@ export default function BuyerRegistration() {
             })}
           </div>
         );
-      case "address": {
-        const india = values.country?.trim().toLowerCase() === "india";
+          case "address": {
         return (
           <div className={fieldGrid}>
             {selectField("addressType", "Address type", [
@@ -622,36 +658,73 @@ export default function BuyerRegistration() {
               />
               <AuthFieldError name="address" message={errors.address} />
             </div>
-            {textField({
-              name: "country",
-              placeholder: "Enter your country",
-              label: "Country",
-              autoComplete: "country-name",
-            })}
-            {textField({
-              name: "state",
-              placeholder: "Enter your state",
-              label: "State",
-              autoComplete: "address-level1",
-            })}
-            {textField({
-              name: "district",
-              placeholder: "Enter your district",
-              label: "District",
-              autoComplete: "address-level3",
-            })}
-            {textField({
-              name: "city",
-              placeholder: "Enter your city",
-              label: "City",
-              autoComplete: "address-level2",
-            })}
+
+            {/* DYNAMIC COUNTRY DROPDOWN */}
+            <AuthSelect
+              name="country"
+              label="Country"
+              options={allCountries.map((c) => c.name)}
+              value={values.country ?? ""}
+              error={errors.country}
+              onChange={(val) => {
+                const country = allCountries.find((c) => c.name === val);
+                if (country) {
+                  updateValue("country", country.name);
+                  setSelectedCountryCode(country.isoCode);
+                  // Reset lower levels when country changes
+                  updateValue("state", "");
+                  updateValue("district", "");
+                  updateValue("city", "");
+                  setSelectedStateCode("");
+                }
+              }}
+            />
+
+            {/* DYNAMIC STATE DROPDOWN */}
+            <AuthSelect
+              name="state"
+              label="State"
+              options={allStates.map((s) => s.name)}
+              value={values.state ?? ""}
+              error={errors.state}
+              onChange={(val) => {
+                const state = allStates.find((s) => s.name === val);
+                if (state) {
+                  updateValue("state", state.name);
+                  setSelectedStateCode(state.isoCode);
+                  // Reset lower levels when state changes
+                  updateValue("district", "");
+                  updateValue("city", "");
+                }
+              }}
+            />
+
+            {/* DYNAMIC DISTRICT DROPDOWN (Same options as City) */}
+            <AuthSelect
+              name="district"
+              label="District"
+              options={allCities.map((c) => c.name)}
+              value={values.district ?? ""}
+              error={errors.district}
+              onChange={(val) => updateValue("district", val)}
+            />
+
+            {/* DYNAMIC CITY DROPDOWN (Same options as District) */}
+            <AuthSelect
+              name="city"
+              label="City"
+              options={allCities.map((c) => c.name)}
+              value={values.city ?? ""}
+              error={errors.city}
+              onChange={(val) => updateValue("city", val)}
+            />
+
             {textField({
               name: "pincode",
               placeholder: "Enter your pincode",
               label: "Pincode",
               autoComplete: "postal-code",
-              inputMode: india ? "numeric" : undefined,
+              inputMode: values.country?.trim().toLowerCase() === "india" ? "numeric" : undefined,
             })}
           </div>
         );
