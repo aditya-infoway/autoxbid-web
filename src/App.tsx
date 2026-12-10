@@ -13,6 +13,7 @@ import RequireBuyer from "./components/common/RequireBuyer";
 
 const Account = lazy(() => import("./pages/Account"));
 const BuyerRegistration = lazy(() => import("./pages/BuyerRegistration"));
+
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Profile = lazy(() => import("./pages/Profile"));
 
