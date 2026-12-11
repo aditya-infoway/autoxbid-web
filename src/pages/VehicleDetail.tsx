@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import AuctionBid from "@/components/common/AuctionBid";
 import { LoadingState } from "@/components/common/LoadingState";
 import VehicleGallery from "@/components/common/VehicleGallery";
 import AuctionCountdown from "@/components/home/AuctionCountdown";
@@ -91,7 +92,7 @@ function VehicleDetails({ auction }: { auction: AuctionDetail }) {
   const { vehicle, pricing, inspection, schedule } = auction;
 
   return (
-    <section aria-labelledby="lot-details-title" className="min-w-0 lg:col-span-2">
+    <section aria-labelledby="lot-details-title" className="min-w-0 md:col-span-2">
       <h2 id="lot-details-title" className="mb-3 text-xl font-extrabold tracking-tight text-brand-950 sm:mb-4 sm:text-2xl">Vehicle & auction details</h2>
       <TabGroup className="grid items-start gap-4 lg:grid-cols-[14.5rem_minmax(0,1fr)]">
         <TabList aria-label="Vehicle detail sections" className="grid min-w-0 grid-cols-1 gap-1 rounded-2xl border border-brand-100 bg-white p-2 shadow-sm min-[448px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-1">
@@ -233,10 +234,10 @@ function VehicleListing({ auction }: { auction: AuctionDetail }) {
             </span>
             {auction.auctionNo && <span className="text-xs font-semibold wrap-anywhere text-slate-600">Auction {auction.auctionNo}</span>}
           </div>
-         <div className="mt-3 flex items-start justify-between gap-3">
+          <div className="mt-3 flex items-start justify-between gap-3">
             <h1 className="text-2xl leading-tight font-extrabold tracking-tight wrap-anywhere text-brand-950 sm:text-4xl">{auction.name}</h1>
             <HeartButton
-              className="shrink-0 border border-slate-200 !p-2.5"
+              className="grid size-11 shrink-0 place-items-center border border-brand-100 bg-brand-50 !p-0"
               auction={{
                 id: auction.id,
                 name: auction.name,
@@ -248,7 +249,7 @@ function VehicleListing({ auction }: { auction: AuctionDetail }) {
                 endsAt: endsAt ?? "",
                 opensAt: opensAt ?? undefined,
                 status: ended ? "Live" : upcoming ? "Upcoming" : "Live",
-                image: auction.gallery[0] ?? "",
+                image: auction.gallery?.[0] ?? "",
               }}
             />
           </div>
@@ -258,7 +259,7 @@ function VehicleListing({ auction }: { auction: AuctionDetail }) {
           </div>
         </header>
 
-        <div className="mt-4 grid items-start gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.48fr)]">
+        <div className="mt-4 grid items-start gap-4 sm:mt-6 sm:gap-6 md:grid-cols-[minmax(0,1fr)_minmax(16rem,0.64fr)] lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.48fr)]">
           <VehicleGallery name={auction.name} images={auction.gallery} />
           <aside aria-labelledby="auction-summary-title" className="min-w-0 overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm">
             <div className="border-b border-white/15 bg-linear-to-br from-brand-950 to-brand-700 p-4 text-white sm:p-5">
@@ -289,10 +290,11 @@ function VehicleListing({ auction }: { auction: AuctionDetail }) {
                 <AuctionCountdown endsAt={endsAt ?? undefined} className="mt-2 block font-mono text-xl font-bold tabular-nums sm:text-2xl" />
               )}
             </div>
+            <AuctionBid name={auction.name} status={status} opensAt={opensAt} endsAt={endsAt} minimum={pricing.startingBid} increment={pricing.bidIncrement} />
           </aside>
 
           {facts.length > 0 && (
-            <section aria-label="Vehicle highlights" className="min-w-0 rounded-2xl border border-brand-100 bg-white p-3 shadow-sm sm:p-4 lg:col-span-2">
+            <section aria-label="Vehicle highlights" className="min-w-0 rounded-2xl border border-brand-100 bg-white p-3 shadow-sm sm:p-4 md:col-span-2">
               <dl className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
                 {facts.map(({ label, value, icon: Icon }) => (
                   <div key={label} className="min-w-0 rounded-lg bg-brand-50/75 px-2.5 py-3 sm:px-3">

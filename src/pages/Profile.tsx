@@ -10,6 +10,16 @@ import {
   Camera,
   ChevronDown,
   CreditCard,
+  FileText,
+  IdCard,
+  LifeBuoy,
+  LockKeyhole,
+  Hash,
+  Landmark,
+  Mail,
+  MapPin,
+  Phone,
+  Tag,
   LogIn,
   LogOut,
   Pencil,
@@ -17,6 +27,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import {
@@ -68,17 +79,21 @@ function InfoRow({
   icon: Icon,
   title,
   description,
+  tone,
+  initiallyOpen,
   children,
 }: {
-  icon: typeof UserRound;
+  icon: LucideIcon;
   title: string;
   description: string;
+  tone: string;
+  initiallyOpen?: boolean;
   children: ReactNode;
 }) {
   return (
-    <details className="group border-b border-slate-100 last:border-0">
-      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-brand-50/60 [&::-webkit-details-marker]:hidden sm:px-6">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+    <details open={initiallyOpen} className="group rounded-xl border border-slate-200 bg-white open:border-brand-200">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-3 hover:bg-brand-50/60 focus-visible:outline-offset-[-3px] group-open:rounded-b-none group-open:bg-brand-50/45 [&::-webkit-details-marker]:hidden sm:px-4">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone}`}>
           <Icon aria-hidden="true" className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
@@ -99,15 +114,16 @@ function InfoRow({
   );
 }
 
-function DetailsList({ fields }: { fields: [string, string | undefined][] }) {
+function DetailsList({ fields }: { fields: [string, string | undefined, LucideIcon][] }) {
   return (
-    <dl className="grid gap-x-5 gap-y-4 px-4 pt-1 pb-5 sm:grid-cols-2 sm:px-6">
-      {fields.map(([label, value]) => (
-        <div key={label} className="min-w-0">
-          <dt className="text-xs font-semibold text-slate-600">{label}</dt>
-          <dd className="mt-1 text-sm font-semibold wrap-anywhere text-brand-950">
-            {value || "Not provided"}
-          </dd>
+    <dl className="grid gap-2 border-t border-brand-100 px-3 py-3 min-[36rem]:grid-cols-2 sm:gap-3 sm:p-4">
+      {fields.map(([label, value, Icon]) => (
+        <div key={label} className="flex min-w-0 items-start gap-2.5 rounded-xl border border-brand-100 bg-brand-50/35 px-3 py-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-100 text-brand-800"><Icon aria-hidden="true" className="size-4" /></span>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-slate-600">{label}</dt>
+            <dd className="mt-1 text-sm leading-snug font-bold wrap-anywhere text-brand-950">{value || "Not provided"}</dd>
+          </div>
         </div>
       ))}
     </dl>
@@ -388,72 +404,80 @@ export default function Profile() {
           <section className={panelClass} aria-labelledby="details-heading">
             <h2
               id="details-heading"
-              className="border-b border-slate-100 px-4 py-4 text-base font-extrabold text-brand-950 sm:px-6"
+              className="flex items-center gap-3 border-b border-brand-100 px-4 py-4 text-base font-extrabold text-brand-950 sm:px-6"
             >
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-800"><IdCard aria-hidden="true" className="size-5" /></span>
               Account details
             </h2>
-            <InfoRow
-              icon={UserRound}
-              title="Personal information"
-              description="Name, contact details and address"
-            >
-              <DetailsList
-                fields={[
-                  ["Full name", profile.fullName],
-                  ["Email", profile.email],
-                  ["Mobile", mobile],
-                  ["Address", address],
-                ]}
-              />
-            </InfoRow>
-            {dealer && (
+            <div className="grid gap-3 bg-brand-50/35 p-3 sm:p-5">
               <InfoRow
-                icon={Building2}
-                title="Business details"
-                description="Company details for your dealer account"
+                icon={UserRound}
+                title="Personal information"
+                description="Name, contact details and address"
+                tone="bg-brand-100 text-brand-800"
+                initiallyOpen
               >
                 <DetailsList
                   fields={[
-                    ["Business name", profile.businessName],
-                    ["Business type", profile.businessType],
-                    ["GST number", profile.gst],
+                    ["Full name", profile.fullName, UserRound],
+                    ["Email", profile.email, Mail],
+                    ["Mobile", mobile, Phone],
+                    ["Address", address, MapPin],
                   ]}
                 />
               </InfoRow>
-            )}
-            <InfoRow
-              icon={ShieldCheck}
-              title="Verification"
-              description="Get help with your account documents"
-            >
-              <p className="px-4 pt-1 text-sm leading-relaxed text-slate-600 sm:px-6">
-                Contact support to check your verification status or update your
-                documents.
-              </p>
-              <Link
-                to="/contact-us"
-                className="mx-4 my-2 inline-flex min-h-11 items-center text-sm font-bold text-brand-700 hover:underline sm:mx-6"
+              {dealer && (
+                <InfoRow
+                  icon={Building2}
+                  title="Business details"
+                  description="Company details for your dealer account"
+                  tone="bg-indigo-100 text-indigo-800"
+                >
+                  <DetailsList
+                    fields={[
+                      ["Business name", profile.businessName, Building2],
+                      ["Business type", profile.businessType, Tag],
+                      ["GST number", profile.gst, FileText],
+                    ]}
+                  />
+                </InfoRow>
+              )}
+              <InfoRow
+                icon={ShieldCheck}
+                title="Verification"
+                description="Get help with your account documents"
+                tone="bg-teal-100 text-teal-800"
               >
-                Contact support
-              </Link>
-            </InfoRow>
-            <InfoRow
-              icon={CreditCard}
-              title="Bank details"
-              description="View the bank account linked to your profile"
-            >
-              <DetailsList
-                fields={[
-                  ["Bank name", profile.bankName],
-                  ["Account holder", profile.accountHolder],
-                  [
-                    "Account number",
-                    accountEnding ? `•••• ${accountEnding}` : undefined,
-                  ],
-                  ["IFSC", profile.ifsc],
-                ]}
-              />
-            </InfoRow>
+                <div className="border-t border-brand-100 p-3 sm:p-4">
+                  <div className="flex flex-wrap items-center gap-3 rounded-xl border border-teal-100 bg-teal-50 p-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-teal-100 text-teal-800"><LifeBuoy aria-hidden="true" className="size-4" /></span>
+                    <p className="min-w-0 flex-1 basis-44 text-sm leading-relaxed text-slate-700">Contact support to check your verification status or update your documents.</p>
+                    <Link to="/contact-us" className={outlineClass + " w-full sm:w-auto"}>
+                      Contact support <ArrowRight aria-hidden="true" className="size-4" />
+                    </Link>
+                  </div>
+                </div>
+              </InfoRow>
+              <InfoRow
+                icon={CreditCard}
+                title="Bank details"
+                description="View the bank account linked to your profile"
+                tone="bg-amber-100 text-amber-900"
+              >
+                <DetailsList
+                  fields={[
+                    ["Bank name", profile.bankName, Landmark],
+                    ["Account holder", profile.accountHolder, UserRound],
+                    [
+                      "Account number",
+                      accountEnding ? `•••• ${accountEnding}` : undefined,
+                      LockKeyhole,
+                    ],
+                    ["IFSC", profile.ifsc, Hash],
+                  ]}
+                />
+              </InfoRow>
+            </div>
           </section>
         )}
 

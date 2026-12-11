@@ -1,6 +1,5 @@
 // src/components/home/LiveAuctions.tsx
 import {
-  Heart,
   Clock,
   MapPin,
   Building2,

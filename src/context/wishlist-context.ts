@@ -3,6 +3,8 @@ import type { Auction } from "@/lib/auctions";
 
 export type WishlistCtx = {
   items: Auction[];
+  listStatus: "loading" | "ready" | "error";
+  retryList: () => void;
   has: (id: number) => boolean;
   toggle: (auction: Auction) => void;
   remove: (id: number) => void;
