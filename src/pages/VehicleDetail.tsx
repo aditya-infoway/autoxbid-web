@@ -14,6 +14,7 @@ import AuctionCountdown from "@/components/home/AuctionCountdown";
 import { useAuction } from "@/hooks/useAuction";
 import { formatRupees } from "@/lib/auctions";
 import type { AuctionDetail } from "@/lib/auctions";
+import HeartButton from "@/components/common/HeartButton";
 
 const detailSections = [
   { id: "vehicle-overview", title: "Vehicle overview", icon: CarFront, tone: "bg-brand-100 text-brand-800" },
@@ -232,7 +233,25 @@ function VehicleListing({ auction }: { auction: AuctionDetail }) {
             </span>
             {auction.auctionNo && <span className="text-xs font-semibold wrap-anywhere text-slate-600">Auction {auction.auctionNo}</span>}
           </div>
-          <h1 className="mt-3 text-2xl leading-tight font-extrabold tracking-tight wrap-anywhere text-brand-950 sm:text-4xl">{auction.name}</h1>
+         <div className="mt-3 flex items-start justify-between gap-3">
+            <h1 className="text-2xl leading-tight font-extrabold tracking-tight wrap-anywhere text-brand-950 sm:text-4xl">{auction.name}</h1>
+            <HeartButton
+              className="shrink-0 border border-slate-200 !p-2.5"
+              auction={{
+                id: auction.id,
+                name: auction.name,
+                brand: vehicle.brand ?? "",
+                type: vehicle.category ?? "",
+                company: auction.company,
+                location: auction.location,
+                startingBid: pricing.startingBid,
+                endsAt: endsAt ?? "",
+                opensAt: opensAt ?? undefined,
+                status: ended ? "Live" : upcoming ? "Upcoming" : "Live",
+                image: auction.gallery[0] ?? "",
+              }}
+            />
+          </div>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
             {auction.location && <span className="inline-flex min-w-0 items-start gap-1.5 wrap-anywhere"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-700" />{auction.location}</span>}
             {auction.company && <span className="inline-flex min-w-0 items-start gap-1.5 wrap-anywhere"><Building2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-700" />{auction.company}</span>}

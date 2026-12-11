@@ -10,6 +10,8 @@ import VehicleDetail from "./pages/VehicleDetail";
 import Layout from "./components/layout/Layout";
 import BuyerLayout from "./components/layout/BuyerLayout";
 import RequireBuyer from "./components/common/RequireBuyer";
+import { WishlistProvider } from "./context/WishlistContext";
+import Wishlist from "./pages/Wishlist";
 
 const Account = lazy(() => import("./pages/Account"));
 const BuyerRegistration = lazy(() => import("./pages/BuyerRegistration"));
@@ -19,14 +21,21 @@ const Profile = lazy(() => import("./pages/Profile"));
 
 export default function App() {
   return (
-    <>
+    <WishlistProvider>
       <Toaster
         position="top-right"
         richColors
         closeButton
         visibleToasts={3}
-        offset={{ top: "calc(1.25rem + env(safe-area-inset-top, 0px))", right: 20 }}
-        mobileOffset={{ top: "calc(0.75rem + env(safe-area-inset-top, 0px))", left: 12, right: 12 }}
+        offset={{
+          top: "calc(1.25rem + env(safe-area-inset-top, 0px))",
+          right: 20,
+        }}
+        mobileOffset={{
+          top: "calc(0.75rem + env(safe-area-inset-top, 0px))",
+          left: 12,
+          right: 12,
+        }}
         toastOptions={{ closeButtonAriaLabel: "Dismiss notification" }}
         style={{ zIndex: 100 }}
       />
@@ -44,10 +53,11 @@ export default function App() {
             <Route element={<BuyerLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/wishlist" element={<Wishlist />} />
             </Route>
           </Route>
         </Route>
       </Routes>
-    </>
+    </WishlistProvider>
   );
 }

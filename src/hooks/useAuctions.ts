@@ -5,11 +5,14 @@ import type { Auction } from "@/lib/auctions";
 const emptyAuctions: Auction[] = [];
 
 export function useAuctions(
-  kind: "live" | "upcoming",
+  kind: "live" | "upcoming" | "sponsored",
   limit?: number,
   enabled = true,
 ) {
-  const request = useMemo(() => ({ kind, limit, enabled }), [kind, limit, enabled]);
+  const request = useMemo(
+    () => ({ kind, limit, enabled }),
+    [kind, limit, enabled],
+  );
   const [result, setResult] = useState<{
     request: typeof request;
     auctions: Auction[];
@@ -20,15 +23,28 @@ export function useAuctions(
     if (!request.enabled) return;
     let cancelled = false;
 
-    Get(`website/auction/${request.kind}`, request.limit ? { limit: request.limit } : {}, false)
+    Get(
+      `website/auction/${request.kind}`,
+      request.limit ? { limit: request.limit } : {},
+      false,
+    )
       .then(({ data }) => {
-        if (!cancelled) setResult({ request, auctions: (data as { data?: Auction[] } | null)?.data ?? emptyAuctions, error: false });
+        if (!cancelled)
+          setResult({
+            request,
+            auctions:
+              (data as { data?: Auction[] } | null)?.data ?? emptyAuctions,
+            error: false,
+          });
       })
       .catch(() => {
-        if (!cancelled) setResult({ request, auctions: emptyAuctions, error: true });
+        if (!cancelled)
+          setResult({ request, auctions: emptyAuctions, error: true });
       });
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [request]);
 
   const current = result?.request === request ? result : undefined;

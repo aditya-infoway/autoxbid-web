@@ -19,12 +19,14 @@ import {
   Phone,
   UserPlus,
   X,
+  Heart,
   UserCircle,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useBuyerToken } from "@/lib/buyerSession";
 import { supportEmail, supportPhone } from "@/lib/siteContact";
 import logo from "../../assets/logo.png";
+import { useWishlist } from "@/context/wishlist-context";
 
 const links = [
   { to: "/#home", label: "Home", icon: House },
@@ -61,6 +63,7 @@ export default function Header({ appMode }: { appMode: boolean }) {
   const currentPath = `${pathname}${search}${hash}`;
 
   const isLoggedIn = Boolean(useBuyerToken());
+  const { items } = useWishlist();
 
   useEffect(() => {
     if (appMode) return;
@@ -147,14 +150,27 @@ export default function Header({ appMode }: { appMode: boolean }) {
         {!appMode && (
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-0">
             {isLoggedIn ? (
-              // Profile Icon
-              <Link
-                to="/profile"
-                className="grid size-10 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100"
-                aria-label="Profile"
-              >
-                <UserCircle className="size-6" />
-              </Link>
+              <>
+                <Link
+                  to="/wishlist"
+                  className="relative grid size-10 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100"
+                  aria-label={`Saved auctions (${items.length})`}
+                >
+                  <Heart className="size-5" />
+                  {items.length > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-4 text-white">
+                      {items.length}
+                    </span>
+                  )}
+                </Link>
+                <Link
+                  to="/profile"
+                  className="grid size-10 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100"
+                  aria-label="Profile"
+                >
+                  <UserCircle className="size-6" />
+                </Link>
+              </>
             ) : (
               // Login / Register
               accountLinks.map(({ to, label, icon: Icon, style }) => (
@@ -245,14 +261,24 @@ export default function Header({ appMode }: { appMode: boolean }) {
               className={`grid shrink-0 gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 ${isLoggedIn ? "grid-cols-1" : "grid-cols-2"}`}
             >
               {isLoggedIn ? (
-                <Link
-                  to="/profile"
-                  onClick={() => setOpen(false)}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-200 bg-white px-3 text-sm font-bold text-brand-700 transition hover:bg-brand-50"
-                >
-                  <UserCircle className="size-4" />
-                  My Profile
-                </Link>
+                <>
+                  <Link
+                    to="/wishlist"
+                    onClick={() => setOpen(false)}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-200 bg-white px-3 text-sm font-bold text-brand-700 transition hover:bg-brand-50"
+                  >
+                    <Heart className="size-4" />
+                    Saved Auctions{items.length > 0 ? ` (${items.length})` : ""}
+                  </Link>
+                  <Link
+                    to="/profile"
+                    onClick={() => setOpen(false)}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-200 bg-white px-3 text-sm font-bold text-brand-700 transition hover:bg-brand-50"
+                  >
+                    <UserCircle className="size-4" />
+                    My Profile
+                  </Link>
+                </>
               ) : (
                 accountLinks.map(({ to, label, icon: Icon, style }) => (
                   <Link

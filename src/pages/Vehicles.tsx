@@ -16,8 +16,14 @@ export default function Vehicles() {
     <>
       <section className="border-b border-brand-100 bg-brand-50">
         <div className="container-page py-8 sm:py-12">
-          <h1 className="text-4xl font-extrabold tracking-tight text-brand-950 sm:text-5xl">Vehicle auctions</h1>
-          <div role="group" aria-label="Auction status" className="mt-5 flex flex-wrap gap-2">
+          <h1 className="text-4xl font-extrabold tracking-tight text-brand-950 sm:text-5xl">
+            Vehicle auctions
+          </h1>
+          <div
+            role="group"
+            aria-label="Auction status"
+            className="mt-5 flex flex-wrap gap-2"
+          >
             {statuses.map(({ value, title, icon: Icon }) => (
               <button
                 key={title}

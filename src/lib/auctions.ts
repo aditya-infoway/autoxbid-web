@@ -10,7 +10,7 @@ export type Auction = {
   status: "Live" | "Ending Soon" | "Upcoming";
   opensAt?: string;
   image: string;
-  promotionAmount?: number;
+   isSponsored?: boolean;
 };
 
 export type AuctionDetail = {
@@ -95,15 +95,7 @@ export function formatOpeningDate(isoDate: string) {
 }
 
 export function selectSponsoredAuction(listings: Auction[]) {
-  return listings.reduce<Auction | undefined>((best, auction) => {
-    if (
-      auction.status === "Upcoming" ||
-      (auction.promotionAmount ?? 0) <= (best?.promotionAmount ?? 0)
-    ) {
-      return best;
-    }
-    return auction;
-  }, undefined);
+  return listings.find((a) => a.isSponsored && a.status !== "Upcoming");
 }
 
 export const auctions: Auction[] = [];

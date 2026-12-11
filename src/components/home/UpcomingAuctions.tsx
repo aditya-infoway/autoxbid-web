@@ -10,6 +10,7 @@ import { formatOpeningDate, formatRupees } from "@/lib/auctions";
 
 import { useCarousel } from "./useCarousel";
 import { useAuctions } from "@/hooks/useAuctions";
+import HeartButton from "@/components/common/HeartButton";
 
 export default function UpcomingAuctions() {
   const { auctions: upcomingAuctions, loading } = useAuctions("upcoming", 8);
@@ -78,7 +79,15 @@ export default function UpcomingAuctions() {
             aria-label="Upcoming vehicle listings"
           >
             {upcomingAuctions.map((auction, item) => (
-              <li key={auction.id} inert={!isVisible(item)} className="min-w-0">
+              <li
+                key={auction.id}
+                inert={!isVisible(item)}
+                className="relative min-w-0"
+              >
+                <HeartButton
+                  auction={auction}
+                  className="absolute left-2.5 top-2.5 z-10"
+                />
                 <Link
                   to={`/vehicles/${auction.id}`}
                   className="group flex h-full flex-col overflow-hidden rounded-2xl border border-brand-100 bg-white transition hover:border-brand-400 hover:shadow-sm"

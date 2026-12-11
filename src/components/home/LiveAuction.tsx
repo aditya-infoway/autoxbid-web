@@ -14,14 +14,10 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 
 // import { auctions, formatOpeningDate, formatRupees, selectSponsoredAuction, type Auction } from "@/lib/auctions";
-import {
-  formatOpeningDate,
-  formatRupees,
-  selectSponsoredAuction,
-  type Auction,
-} from "@/lib/auctions";
+import { formatOpeningDate, formatRupees, type Auction } from "@/lib/auctions";
 import AuctionCountdown from "./AuctionCountdown";
 import { useAuctions } from "@/hooks/useAuctions";
+import HeartButton from "@/components/common/HeartButton";
 
 function StatusBadge({
   status,
@@ -50,7 +46,7 @@ function StatusBadge({
 /* Normal card (cols 1-3) */
 function AuctionCard({ auction }: { auction: Auction }) {
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white border border-zinc-200 shadow-sm transition-all hover:shadow-xl hover:border-brand-200">
+    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white border border-zinc-200 shadow-sm transition-all hover:shadow-xl hover:border-brand-200 lg:h-auto">
       <div className="relative h-28 w-full sm:h-48 shrink-0 overflow-hidden bg-zinc-100">
         <img
           loading="lazy"
@@ -59,9 +55,10 @@ function AuctionCard({ auction }: { auction: Auction }) {
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-1 p-1.5 sm:p-3">
-          <button className="rounded-full bg-white/90 p-1.5 text-zinc-600 backdrop-blur-sm transition-colors hover:text-accent-500 hover:bg-white shadow-sm">
+          {/* <button className="rounded-full bg-white/90 p-1.5 text-zinc-600 backdrop-blur-sm transition-colors hover:text-accent-500 hover:bg-white shadow-sm">
             <Heart className="h-4 w-4" />
-          </button>
+          </button> */}
+             <HeartButton auction={auction} />
           <StatusBadge status={auction.status} />
         </div>
       </div>
@@ -146,13 +143,14 @@ function FeaturedAuctionCard({ auction }: { auction: Auction }) {
         </span>
         <StatusBadge status={auction.status} />
       </div>
-      <div className="relative min-h-44 flex-1 overflow-hidden bg-brand-950 sm:min-h-52 lg:min-h-36">
+      <div className="relative min-h-44 flex-1 overflow-hidden bg-brand-950 sm:min-h-52 lg:min-h-[26rem]">
         <img
           loading="lazy"
           src={auction.image}
           alt={auction.name}
           className="absolute inset-0 size-full object-cover object-[45%_center] motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
         />
+         <HeartButton auction={auction} className="absolute left-3 top-3" />
       </div>
       <div className="bg-linear-to-b from-amber-50/80 to-white p-3 sm:p-4">
         <h3 className="text-lg font-extrabold leading-tight tracking-tight text-brand-950">
@@ -227,6 +225,7 @@ export default function LiveAuctions({
   const needUpcoming = catalog || filters.get("status") === "Upcoming";
   const live = useAuctions("live");
   const upcoming = useAuctions("upcoming", undefined, needUpcoming);
+  const sponsored = useAuctions("sponsored", 1, !needUpcoming);
   const loading = live.loading || upcoming.loading;
   const failed = live.error || upcoming.error;
   const source = needUpcoming
@@ -238,9 +237,10 @@ export default function LiveAuctions({
       return !value || auction[field] === value;
     }),
   );
-  const featured = selectSponsoredAuction(matching);
-  const standard = matching.filter((auction) => auction.id !== featured?.id);
+
   const isFiltered = filters.size > 0;
+  const featured = isFiltered ? undefined : sponsored.auctions[0];
+  const standard = matching;
   const status = filters.get("status");
   const title =
     status === "Upcoming"
@@ -294,7 +294,7 @@ export default function LiveAuctions({
         {/* 4 columns: 3 for the normal cards (2 rows), 1 for the big card + verified box */}
         <div
           id="auction-listings"
-          className={`grid grid-flow-row-dense grid-cols-2 gap-2.5 sm:gap-6  ${featured ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
+          className={`grid grid-flow-row-dense grid-cols-2 gap-2.5 sm:gap-6 lg:items-start ${featured ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
         >
           {loading && (
             <p className="col-span-full text-sm text-slate-600">
@@ -314,9 +314,7 @@ export default function LiveAuctions({
             </p>
           )}
           {featured && (
-            <div
-              className={`col-span-2 flex min-w-0 flex-col gap-3 lg:col-span-1 lg:col-start-4 lg:row-start-1 ${standard.length > 3 ? "lg:row-span-2" : ""}`}
-            >
+            <div className="col-span-2 flex min-w-0 flex-col gap-3 lg:col-span-1 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:self-stretch">
               <FeaturedAuctionCard auction={featured} />
               <VerifiedBox />
             </div>
